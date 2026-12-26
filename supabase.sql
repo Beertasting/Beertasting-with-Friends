@@ -23,6 +23,7 @@ create table if not exists public.bt_player(
   id text primary key, game_id text not null references public.bt_game on delete cascade, name text not null, look jsonb not null default '{}',
   ready boolean not null default false, host boolean not null default false, token text not null unique,
   release_until timestamptz, joined timestamptz not null default now());
+alter table public.bt_player add column if not exists photo text not null default ''; -- eigenes Foto, freiwillig
 create unique index if not exists bt_player_name on public.bt_player(game_id, lower(name));
 create table if not exists public.bt_rating(
   game_id text not null references public.bt_game on delete cascade, player_id text not null references public.bt_player on delete cascade,
@@ -147,7 +148,7 @@ declare g bt_game; begin perform bt__host(p_host);
   select * into g from bt_game where id=p_game;
   if g.id is null then raise exception 'gone'; end if;
   return jsonb_build_object('rev',g.rev,'me','','code',g.code,'state',g.state,'name',g.name,'info',g.info,'labelLate',g.label_late,'rounds',g.rounds,
-    'players',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'look',x.look,'ready',x.ready,'host',x.host) order by x.joined, x.id) from bt_player x where x.game_id=g.id),'[]'),
+    'players',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'look',x.look,'photo',case when x.photo='' then '' else md5(x.photo) end,'ready',x.ready,'host',x.host) order by x.joined, x.id) from bt_player x where x.game_id=g.id),'[]'),
     'beers',coalesce((select jsonb_object_agg(b.id,jsonb_build_object('name',b.name,'brewery',b.brewery,'show',b.show,'img',case when b.img='' then '' else md5(b.img) end)) from bt_beer b where b.game_id=g.id),'{}'),
     'ratings',coalesce((select jsonb_agg(jsonb_build_object('p',r.player_id,'b',r.beer_id,'status',r.status,'revealed',true,'scores',r.scores,'fixes',r.fixes,'at',r.at)) from bt_rating r where r.game_id=g.id and r.status in ('done','skip')),'[]'));
 end $$;
@@ -195,7 +196,7 @@ declare p bt_player := bt__me(p_token); g bt_game; begin
   select * into g from bt_game where id=p.game_id;
   if g.rev=p_rev then return jsonb_build_object('rev',g.rev); end if;
   return jsonb_build_object('rev',g.rev,'me',p.id,'code',g.code,'state',g.state,'name',g.name,'info',g.info,'labelLate',g.label_late,'rounds',g.rounds,
-    'players',(select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'look',x.look,'ready',x.ready,'host',x.host) order by x.joined, x.id) from bt_player x where x.game_id=g.id),
+    'players',(select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'look',x.look,'photo',case when x.photo='' then '' else md5(x.photo) end,'ready',x.ready,'host',x.host) order by x.joined, x.id) from bt_player x where x.game_id=g.id),
     'beers',coalesce((select jsonb_object_agg(b.id,jsonb_build_object('name',b.name,'brewery',b.brewery,'show',b.show,'img',case when b.img='' then '' else md5(b.img) end))
       from bt_beer b join bt_rating r on r.game_id=b.game_id and r.beer_id=b.id and r.player_id=p.id and r.revealed where b.game_id=g.id),'{}'),
     'ratings',coalesce((select jsonb_agg(jsonb_build_object('p',r.player_id,'b',r.beer_id,'status',r.status,'revealed',r.revealed,'scores',r.scores,'fixes',r.fixes,'at',r.at))
@@ -215,6 +216,20 @@ declare p bt_player := bt__me(p_token); n text := left(btrim(regexp_replace(coal
   update bt_player set name=coalesce(nullif(n,''),name), look=bt__look(p_look), ready=p_ready where id=p.id;
   perform bt__bump(p.game_id);
 end $$;
+
+-- Eigenes Foto statt Tier: nur kleine JPEGs, leer löscht es wieder. Sehen können es nur Mitspieler desselben Tastings und der Host.
+create or replace function public.bt_photo(p_token text, p_photo text) returns void language plpgsql security definer set search_path = public as $$
+declare p bt_player := bt__me(p_token); begin
+  if length(coalesce(p_photo,''))>80000 or coalesce(p_photo,'') !~ '^(data:image/jpeg;base64,[A-Za-z0-9+/=]+)?$' then raise exception 'bad_input'; end if;
+  update bt_player set photo=coalesce(p_photo,'') where id=p.id;
+  perform bt__bump(p.game_id);
+end $$;
+
+create or replace function public.bt_photo_get(p_token text, p_player text) returns text language plpgsql security definer set search_path = public as $$
+declare p bt_player := bt__me(p_token); begin return (select photo from bt_player where id=p_player and game_id=p.game_id); end $$;
+
+create or replace function public.bt_host_photo(p_host text, p_game text, p_player text) returns text language plpgsql security definer set search_path = public as $$
+begin perform bt__host(p_host); return (select photo from bt_player where id=p_player and game_id=p_game); end $$;
 
 create or replace function public.bt_leave(p_token text) returns void language plpgsql security definer set search_path = public as $$
 declare p bt_player := bt__me(p_token); begin

@@ -54,6 +54,7 @@ function live0(g,p){
   }
   if(ch){g.rev++;keep()}
 }
+const seen=({id,name,look,ready,host,photo})=>({id,name,look,ready,host,photo:photo?String(hash(photo)):''});
 const D={
   bt_host_status:()=>({setup:false}),
   bt_host_login:()=>({token:'probe'}),
@@ -76,7 +77,7 @@ const D={
     if(p_act==='kick'){g.players=g.players.filter(x=>x.id!==p_player);for(const k in g.ratings)if(k.startsWith(p_player+'|'))delete g.ratings[k]}
     g.rev++;keep();return null;
   },
-  bt_host_show({p_game}){const g=own(p_game);return{rev:g.rev,me:'',code:g.code,state:g.state,name:g.name,info:g.info,labelLate:g.labelLate,rounds:g.rounds,players:g.players.map(({id,name,look,ready,host})=>({id,name,look,ready,host})),
+  bt_host_show({p_game}){const g=own(p_game);return{rev:g.rev,me:'',code:g.code,state:g.state,name:g.name,info:g.info,labelLate:g.labelLate,rounds:g.rounds,players:g.players.map(seen),
     beers:Object.fromEntries(Object.entries(g.beers).map(([k,b])=>[k,{...b,img:b.img?String(hash(b.img)):''}])),
     ratings:Object.entries(g.ratings).filter(([,r])=>/done|skip/.test(r.status)).map(([k,r])=>({p:k.split('|')[0],b:k.split('|')[1],...r}))}},
   bt_find({p_code}){const g=S.games.find(x=>x.code===code(p_code));return g?{id:g.id,code:g.code,name:g.name,info:g.info,state:g.state,players:g.players.length}:null},
@@ -90,7 +91,7 @@ const D={
     const {g,p}=game(p_token);live0(g,p);if(p_rev===g.rev)return{rev:g.rev};
     const mine=b=>g.ratings[p.id+'|'+b],fin=r=>/done|skip/.test(r?.status);
     return{rev:g.rev,me:p.id,code:g.code,state:g.state,name:g.name,info:g.info,labelLate:g.labelLate,rounds:g.rounds,
-      players:g.players.map(({id,name,look,ready,host})=>({id,name,look,ready,host})),
+      players:g.players.map(seen),
       beers:Object.fromEntries(Object.entries(g.beers).filter(([k])=>mine(k)?.revealed).map(([k,b])=>[k,{...b,img:b.img?String(hash(b.img)):''}])),
       ratings:Object.entries(g.ratings).map(([k,r])=>({p:k.split('|')[0],b:k.split('|')[1],...r})).filter(r=>r.p===p.id||(fin(r)&&fin(mine(r.b))))};
   },
@@ -99,6 +100,9 @@ const D={
     const {g,p}=game(p_token);if(g.players.some(x=>x!==p&&x.name.toLowerCase()===p_name.toLowerCase()))throw fail('name_taken');
     if(p_ready&&!p.ready)p.readyAt=Date.now();Object.assign(p,{name:p_name,look:p_look,ready:p_ready});g.rev++;keep();return null;
   },
+  bt_photo({p_token,p_photo}){const {g,p}=game(p_token);p.photo=p_photo;g.rev++;keep();return null},
+  bt_photo_get:({p_token,p_player})=>game(p_token).g.players.find(x=>x.id===p_player)?.photo||'',
+  bt_host_photo:({p_game,p_player})=>own(p_game).players.find(x=>x.id===p_player)?.photo||'',
   bt_leave({p_token}){const {g,p}=game(p_token);g.players=g.players.filter(x=>x!==p);g.rev++;if(g.id==='probe')S.games[S.games.indexOf(g)]=fresh();keep();return null},
   bt_rate({p_token,p_beer,p_act,p_scores:s={}}){
     const {g,p}=game(p_token);if(g.state!=='running')throw fail('not_started');

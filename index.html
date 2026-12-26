@@ -217,6 +217,10 @@ body.busy main{opacity:.6;pointer-events:none}
 .tier{display:block;width:100%;height:100%}
 .avatar{display:block;flex:none;width:48px;height:48px;border-radius:15px;overflow:hidden}
 html[data-design=fun] .avatar{border-width:2px;box-shadow:none}
+.avatar img,.faces img,.pp img,.clash img{display:block;width:100%;height:100%;object-fit:cover}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}label.btn{position:relative}label.btn:focus-within{outline:3px solid var(--main);outline-offset:3px}
+#crop{display:block;width:min(300px,100%);aspect-ratio:1;margin:0 auto;border-radius:36px;background:var(--bg);touch-action:none;cursor:grab}
+.zoom{width:100%;min-height:44px;margin:0;accent-color:var(--main)}
 .avatar.big{width:min(190px,56vw);height:auto;aspect-ratio:1;border-radius:36px;margin:0 auto;touch-action:pan-y}
 .hi{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700}
 .pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;background:var(--card);border-radius:20px;padding:5px;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -345,7 +349,10 @@ const slider=(k,v)=>`<section class="rate ${v==null?'new':''}" data-cat="${k}"><
 /* ---------- Profil ---------- */
 // look: a Tier, d Getränk, g Brille, h Hut, k Kleidung. Ohne eigene Wahl bekommt jeder ein festes Tier aus seiner id.
 const lookOf=p=>p.look||{a:[...p.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,7)%TIER_NAMEN.length,d:0,g:0,h:0,k:0};
-const avatar=(p,cls='')=>`<span class="avatar ${cls}">${tierBild(lookOf(p))}</span>`;
+// photo: eigenes Foto (kleines JPEG). photoOff: Foto behalten, aber das Tier zeigen
+const photoOf=p=>p.photoOff?'':okImg(p.photo);
+const face=p=>photoOf(p)?`<img src="${photoOf(p)}" alt="">`:tierBild(lookOf(p));
+const avatar=(p,cls='')=>`<span class="avatar ${cls}">${face(p)}</span>`;
 const pickText=(k,v)=>{const [,l,o]=TIER_TEILE.find(x=>x[0]===k);return `<span class="small mute">${l} · ${v+1} von ${o.length}</span><b>${o[v]}</b>`};
 function turn(k,d){
   const p=me();if(!p)return;const n=TIER_TEILE.find(x=>x[0]===k)[2].length,look={...lookOf(p)};
@@ -423,7 +430,7 @@ const SHORT={taste:'Geschmack',smell:'Geruch',look:'Farbe',label:'Etikett'};
 function othersList(g,b){
   const val=(q,k)=>valueOf(q,k,true);
   return g.people.filter(p=>p.id!==g.pid).map(p=>{const q=rating(b.id,p.id),ok=isDone(q),skip=q?.status==='skip';
-    return {id:p.id,sig:JSON.stringify([p.name,p.look,g.gone,ok&&q]),html:`<span class="who">${avatar(p)}<span>${esc(p.name)}</span>${ok&&q.fixes.length?'<span class="tag">Korrigiert</span>':''}</span>
+    return {id:p.id,sig:JSON.stringify([p.name,p.look,p.photov,!!p.photo,g.gone,ok&&q]),html:`<span class="who">${avatar(p)}<span>${esc(p.name)}</span>${ok&&q.fixes.length?'<span class="tag">Korrigiert</span>':''}</span>
       <div class="vals ${ok&&!skip?'':'none'}"><dl>${CATS.map(([k])=>`<div><dt>${SHORT[k]}</dt><dd>${ok&&!skip?num(val(q,k))+(val(q,k)!==q.scores[k]?`<s>${num(q.scores[k])}</s>`:''):'–'}</dd></div>`).join('')}</dl>${ok&&!skip?'':`<p class="mute small">${skip?'Nicht getrunken':g.gone?'Nicht bewertet':'Probiert noch'}</p>`}</div>`}});
 }
 function others(g,{b}){
@@ -657,14 +664,17 @@ function dress(){const h=document.documentElement;h.dataset.design=D.local.desig
 dress();
 
 V.profil=()=>{
-  const p=me();if(!p)return V.einstellungen();const l=lookOf(p);
+  const p=me();if(!p)return V.einstellungen();const l=lookOf(p),own=profTab?profTab==='foto':!!photoOf(p),tab=(k,t)=>`<button data-a="profTab" data-id="${k}" aria-pressed="${own===(k==='foto')}">${t}</button>`;
   return `${back('einstellungen','Settings')}<h1>Dein Profil</h1><div class="stackv" style="margin-top:12px;gap:9px">
   <label class="f">Dein Name<input id="pname" value="${esc(p.name)}" maxlength="40" autocomplete="off"></label>
-  ${avatar(p,'big')}
-  ${TIER_TEILE.map(([k,t])=>`<div class="pick" data-pick="${k}" role="group" aria-label="${t}"><button data-turn="-1" aria-label="${t}: vorherige Auswahl">${ic('back')}</button><div aria-live="polite">${pickText(k,l[k])}</div><button data-turn="1" aria-label="${t}: nächste Auswahl">${ic('next')}</button></div>`).join('')}
-  <p class="small mute" style="text-align:center">Alles wird sofort gespeichert.</p></div>`;
+  <div class="chips" role="group" aria-label="Profilbild">${tab('tier','Tier')}${tab('foto','Eigenes Foto')}</div>
+  ${own&&!p.photo?'':avatar(p,own?'big own':'big')}
+  ${own?`<label class="btn ${p.photo?'':'main'}" style="cursor:pointer">${p.photo?'Anderes Foto nehmen':'Foto aufnehmen oder auswählen'}<input type="file" accept="image/*" data-photo class="vh"></label>
+  ${p.photo?'<button class="btn danger" data-a="delPhoto">Foto löschen</button>':''}
+  <p class="small mute" style="text-align:center">Dein Foto sehen nur die Leute in deinen Tastings. Verlässt du die Lobby oder löschst du das Foto, ist es auch dort weg.</p>`
+  :TIER_TEILE.map(([k,t])=>`<div class="pick" data-pick="${k}" role="group" aria-label="${t}"><button data-turn="-1" aria-label="${t}: vorherige Auswahl">${ic('back')}</button><div aria-live="polite">${pickText(k,l[k])}</div><button data-turn="1" aria-label="${t}: nächste Auswahl">${ic('next')}</button></div>`).join('')+'<p class="small mute" style="text-align:center">Alles wird sofort gespeichert.</p>'}</div>`;
 };
-V.einstellungen=()=>`<h1>Settings</h1><div class="sec" style="margin-top:20px"><h2>Dein Profil</h2>${me()?`<button class="row" data-go="profil">${avatar(me()).replace('avatar ','avatar" style="width:64px;height:64px;border-radius:20px')}<span class="g"><b>${esc(me().name)}</b><span class="mute small">Name und Tier ändern</span></span>${ic('next')}</button>`:`<button class="btn main" data-a="newProfile">Profil anlegen</button>`}</div>
+V.einstellungen=()=>`<h1>Settings</h1><div class="sec" style="margin-top:20px"><h2>Dein Profil</h2>${me()?`<button class="row" data-go="profil">${avatar(me()).replace('avatar ','avatar" style="width:64px;height:64px;border-radius:20px')}<span class="g"><b>${esc(me().name)}</b><span class="mute small">Name und Bild ändern</span></span>${ic('next')}</button>`:`<button class="btn main" data-a="newProfile">Profil anlegen</button>`}</div>
   <div class="sec" style="--sel:var(--ink)"><h2>Design</h2><div class="designs">${DESIGNS.map(([k,l])=>`<button data-a="design" data-id="${k}" data-design="${k}" data-mode="${D.local.mode||'dark'}" aria-pressed="${(D.local.design||'classic')===k}">${mug(.8)}<i></i>${l}</button>`).join('')}</div>
   <button class="sw" role="switch" aria-checked="${D.local.mode==='light'}" data-a="mode"><span class="g"><span class="name" style="font-size:16px">Helles Design</span><span class="small mute">Gilt nur auf diesem Gerät.</span></span><u></u></button></div>
   ${Online.live?'':`<div class="sec"><h2>Wer bewertet gerade?</h2><p class="mute small">Gilt für Tastings auf diesem Gerät. Online bewertet jeder am eigenen Handy.</p>
@@ -741,6 +751,39 @@ $('dform').addEventListener('submit',e=>{
   const f=onOk;$('dlg').close();f(v);
 });
 
+/* ---------- Eigenes Foto ---------- */
+let profTab='';
+// Ausschnitt wählen: verschieben mit dem Finger, vergrößern mit dem Regler oder zwei Fingern
+async function cropPhoto(file){
+  const url=URL.createObjectURL(file),im=new Image(),src=document.createElement('canvas');
+  try{
+    im.src=url;await im.decode();
+    const s=Math.min(1,1200/Math.max(im.width,im.height));src.width=Math.max(1,Math.round(im.width*s));src.height=Math.max(1,Math.round(im.height*s));
+    src.getContext('2d').drawImage(im,0,0,src.width,src.height);
+  }catch{return warn('Dieses Bild lässt sich nicht öffnen. Nimm bitte ein JPG oder PNG.')}finally{URL.revokeObjectURL(url)}
+  const min=Math.min(src.width,src.height),v={z:1,x:src.width/2,y:src.height/2},SIZE=256;
+  ask({title:'Ausschnitt wählen',text:'Schieb das Bild mit dem Finger zurecht.',ok:'Übernehmen'},()=>{
+    const p=me(),old=[p.photo,p.photoOff];p.photo=c.toDataURL('image/jpeg',.78);p.photoOff=false;
+    if(!save()){[p.photo,p.photoOff]=old;store.save(D);return warn('Das Bild passt nicht mehr in den Speicher dieses Geräts.')}
+    profTab='';profileSoon();render(true);
+  });
+  $('dform').querySelector('p').insertAdjacentHTML('afterend',`<canvas id="crop" width="${SIZE}" height="${SIZE}" role="img" aria-label="Vorschau deines Profilbilds"></canvas><input class="zoom" id="zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Vergrößern">`);
+  const c=$('crop'),x=c.getContext('2d');
+  const draw=()=>{const w=min/v.z;v.x=Math.min(src.width-w/2,Math.max(w/2,v.x));v.y=Math.min(src.height-w/2,Math.max(w/2,v.y));
+    x.fillStyle='#fff';x.fillRect(0,0,SIZE,SIZE);x.drawImage(src,v.x-w/2,v.y-w/2,w,w,0,0,SIZE,SIZE)};
+  const zoom=z=>{v.z=Math.min(4,Math.max(1,z));$('zoom').value=v.z;draw()};
+  $('zoom').oninput=e=>zoom(+e.target.value);
+  const f=new Map(),gap=()=>{const [a,b]=[...f.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);f.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+  c.onpointermove=e=>{
+    const o=f.get(e.pointerId);if(!o)return;const d=f.size===2&&gap(),k=min/v.z/c.clientWidth/f.size;
+    v.x-=(e.clientX-o.x)*k;v.y-=(e.clientY-o.y)*k;f.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(d)zoom(v.z*gap()/d);else draw();
+  };
+  c.onpointerup=c.onpointercancel=e=>f.delete(e.pointerId);
+  draw();
+}
+
 /* ---------- Schieberegler ---------- */
 const beerId=()=>parse(route)[1];
 function hint(){
@@ -781,7 +824,8 @@ const A={
     if(host){
       const h={id:host,dirty:{}};
       if(!await work(null,async()=>{take(h,await Online.call('bt_host_show',{p_host:hostTok(),p_game:host}));
-        for(const b of h.t.rounds.flatMap(x=>x.beers)){const o=findBeer(b.id)?.b;b.img=o?.imgv===b.imgv&&o.img||(b.imgv?okImg(await Online.call('bt_host_img',{p_host:hostTok(),p_game:host,p_beer:bare(h,b.id)})):'')}}))return;
+        for(const b of h.t.rounds.flatMap(x=>x.beers)){const o=findBeer(b.id)?.b;b.img=o?.imgv===b.imgv&&o.img||(b.imgv?okImg(await Online.call('bt_host_img',{p_host:hostTok(),p_game:host,p_beer:bare(h,b.id)})):'')}
+        for(const p of h.people)if(p.photov)p.photo=okImg(await Online.call('bt_host_photo',{p_host:hostTok(),p_game:host,p_player:p.id}))}))return;
       S=h;if(t.online&&rid)r=host+'-'+rid;
     }
     const list=allBeers(S.t,r),q=(p,b)=>S.ratings[p+'|'+b],wait=S.people.filter(p=>list.some(o=>!isDone(q(p.id,o.b.id)))&&S.people.length>1);
@@ -789,11 +833,17 @@ const A={
     if(!people.length)return toast('Hier hat noch niemand ein Bier fertig bewertet.');
     const run=()=>Show.open({title:S.t.name||'Biertasting',round:r?S.t.rounds.findIndex(x=>x.id===r)+1:0,
       rounds:S.t.rounds.filter(x=>x.beers.length&&(!r||x.id===r)).map(x=>({name:x.name,beers:x.beers.map(b=>({id:b.id,name:host||known(b)?beerName(b):shown(list.find(o=>o.b===b)),brewery:host||known(b)?b.brewery:'',img:(host||known(b))&&b.show!=='name'?b.img:''}))})),
-      people:people.map(p=>({id:p.id,name:p.name,pic:tierBild(lookOf(p))})),
+      people:people.map(p=>({id:p.id,name:p.name,pic:face(p)})),
       get:(p,b)=>{const x=q(p,b);return x?.status==='done'?(D.local.countFix&&lastFix(x)||x.scores):null},
       note:D.local.countFix?'Es zählen die korrigierten Werte.':'Es zählt die erste, blinde Bewertung.'});
     if(wait.length)ask({title:'Noch nicht alle fertig',text:`Es fehlen noch: ${wait.map(p=>p.name).join(', ')}. Die Auswertung verrät, welche Biere es waren.`,ok:'Trotzdem zeigen',cancel:'Noch warten'},run);else run();
   },
+  profTab(id){
+    const p=me();profTab=id;
+    if(p.photo&&!!p.photoOff===(id==='foto')){p.photoOff=id!=='foto';save();profileSoon()}
+    render(true);
+  },
+  delPhoto(){ask({title:'Foto löschen?',text:'Danach siehst du wieder dein Tier.',ok:'Löschen',danger:true},()=>{const p=me();delete p.photo;delete p.photoOff;profTab='tier';save();profileSoon();render(true)})},
   otherCode(){found=null;joinErr='';render(true)},
   async share(id){
     const g=D.games.find(x=>x.id===id),url=location.href.split('#')[0]+'#beitreten-'+g.code,text=`Komm in mein Biertasting „${g.t.name}“. Code: ${g.code}`;
@@ -877,12 +927,15 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target;
+  if(el.id==='zoom')return;
   if(el.type==='range'){setVal(el.closest('.rate'),+el.value);if(!fixing)save()}
   else if(el.id==='pname'){if(el.value.trim()){me().name=el.value.trim();save();profileSoon()}}
   else if(el.dataset.e){const [k,id,f]=el.dataset.e.split('.');(k==='t'?tasting(id):k==='r'?findRound(id).r:findBeer(id).b)[f]=el.value;save()}
 });
 document.addEventListener('change',async e=>{
-  const id=e.target.dataset.img,file=e.target.files?.[0];if(!id||!file)return;
+  const id=e.target.dataset.img,file=e.target.files?.[0];
+  if(file&&'photo' in e.target.dataset){e.target.value='';return cropPhoto(file)}
+  if(!id||!file)return;
   // Bilder werden verkleinert, damit viele in den Speicher passen
   const url=URL.createObjectURL(file),im=new Image();
   try{
@@ -933,7 +986,8 @@ const okImg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s||'')?s:'';
 function take(g,s){
   g.rev=s.rev;if(!s.rounds)return false;
   const pre=g.id+'-',old={},prev=g.ratings||{};g.t?.rounds.forEach(r=>r.beers.forEach(b=>old[b.id]=b));
-  Object.assign(g,{state:s.state,code:s.code,pid:s.me,people:s.players,ratings:{}});
+  const faces=Object.fromEntries((g.people||[]).map(p=>[p.id,p]));
+  Object.assign(g,{state:s.state,code:s.code,pid:s.me,ratings:{},people:s.players.map(({photo,...p})=>({...p,photov:photo||'',photo:photo&&faces[p.id]?.photov===photo?faces[p.id].photo:''}))});
   g.t={id:pre+'t',name:s.name,info:s.info,labelLate:s.labelLate,rounds:s.rounds.map(r=>({id:pre+r.id,name:r.name,open:r.open,beers:r.beers.map(x=>{
     const k=s.beers[x],o=old[pre+x],v=k?.img||'';return{id:pre+x,name:k?.name||'',brewery:k?.brewery||'',show:k?.show||'both',imgv:v,img:v&&o?.imgv===v?o.img:''}})}))};
   for(const {p,b,status,revealed,scores,fixes,at} of s.ratings)g.ratings[p+'|'+pre+b]={status,revealed,scores,fixes,at};
@@ -941,17 +995,32 @@ function take(g,s){
   return true;
 }
 const bare=(g,b)=>b.slice(g.id.length+1);
-async function pictures(g){for(const r of g.t?.rounds||[])for(const b of r.beers)if(b.imgv&&!b.img)try{b.img=okImg(await Online.call('bt_img',{p_token:g.token,p_beer:bare(g,b.id)}))}catch{return}}
+// Bilder und Fotos einzeln nachladen. Meldet, ob etwas Neues dazugekommen ist
+async function pictures(g){
+  let n=false;
+  try{
+    for(const r of g.t?.rounds||[])for(const b of r.beers)if(b.imgv&&!b.img){b.img=okImg(await Online.call('bt_img',{p_token:g.token,p_beer:bare(g,b.id)}));n=true}
+    for(const p of g.people)if(p.photov&&!p.photo){p.photo=okImg(await Online.call('bt_photo_get',{p_token:g.token,p_player:p.id}));n=true}
+  }catch{}
+  return n;
+}
+// Eigenes Foto hochladen. Kennt die Datenbank Fotos noch nicht, bleibt es vorgemerkt bis zum nächsten Start der App
+let noPhotos=false;
+async function sendPhoto(g){
+  if(!g.photoTodo||noPhotos||!me())return;
+  try{await Online.call('bt_photo',{p_token:g.token,p_photo:photoOf(me())});delete g.photoTodo}
+  catch(e){if(/offline|gone/.test(e.code))throw e;if(e.code==='server')noPhotos=true;else delete g.photoTodo}
+}
 async function flush(g){
   for(const b of Object.keys(g.dirty)){const n=g.dirty[b],q=g.ratings[rkey(b,g.pid)];
     try{if(q&&!isDone(q))await Online.call('bt_rate',{p_token:g.token,p_beer:bare(g,b),p_act:'draft',p_scores:q.scores});if(g.dirty[b]===n)delete g.dirty[b]}
     catch(e){if(/offline|gone/.test(e.code))throw e}}
 }
-async function pull(g){await flush(g);const ch=take(g,await Online.call('bt_state',{p_token:g.token,p_rev:g.rev||null}));await pictures(g);return ch}
+async function pull(g){await flush(g);await sendPhoto(g);const ch=take(g,await Online.call('bt_state',{p_token:g.token,p_rev:g.rev||null}));return await pictures(g)||ch}
 const act=(id,what,scores={})=>{const g=gameOf(id);return work(g,async()=>{const s=await Online.call('bt_rate',{p_token:g.token,p_beer:bare(g,id),p_act:what,p_scores:scores});delete g.dirty[id];take(g,s);await pictures(g)}).then(ok=>{if(!ok&&g.gone)render(true);return ok})};
 async function enter(code,name){
   const p=me(),r=await Online.call('bt_join',{p_code:code,p_name:name,p_look:lookOf(p),p_host:unlocked||Online.live?hostTok()||null:null});
-  const g={id:r.game,token:r.token,pid:r.player,rev:0,state:'lobby',people:[],ratings:{},dirty:{}};
+  const g={id:r.game,token:r.token,pid:r.player,rev:0,state:'lobby',people:[],ratings:{},dirty:{},...(photoOf(p)?{photoTodo:true}:{})};
   D.games=[g,...D.games.filter(x=>x.id!==g.id)];await pull(g);save();return g;
 }
 let syncing=false;
@@ -990,6 +1059,7 @@ addEventListener('online',wake);document.addEventListener('visibilitychange',wak
 let profT;
 function profileSoon(){clearTimeout(profT);profT=setTimeout(async()=>{
   for(const g of D.games.filter(x=>!x.gone)){const p=g.people.find(x=>x.id===g.pid);if(!p)continue;
+    const v=imgSig(photoOf(me()));if((g.photoSig||'')!==v){g.photoSig=v;g.photoTodo=true}
     try{await queue(g,async()=>{await Online.call('bt_profile',{p_token:g.token,p_name:me().name,p_look:lookOf(me()),p_ready:!!p.ready});await pull(g)});save()}catch(e){oops(e,g)}}
 },900)}
 
