@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tims Biertasting App</title>
+<meta name="claude:search" content="App für Blindverkostungen von Bier in Runden, allein oder gemeinsam in einer Lobby mit Code. Man bewertet nummerierte Biere mit Schiebereglern, deckt sie danach auf und sieht eine Rangliste je Kategorie und die Werte der anderen. Der Organisator legt Tastings, Runden und Biere an. Jeder baut sich ein Profilbild aus 20 Tieren mit Getränk, Brille, Hut und Kleidung. Drei Designs, hell oder dunkel. Ergebnis und Teilnahme-Urkunde gibt es als PDF. Auch: Biertasting, Bierprobe, beer tasting scorecard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Geist:wght@400;500;600;700&family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Baloo+2:wght@500;600;700;800&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="show.css">
+<style>
+/* ---------- Designs ----------
+   Jedes Design besteht aus Farben für dunkel und hell. Ein neues Design ist ein weiterer Block
+   und ein Eintrag in DESIGNS weiter unten. */
+:root,[data-design]{--r:22px;--beer1:#f7c04a;--beer2:#dd8a1f;--foam:#fff8e8;--font:"Hanken Grotesk",system-ui,-apple-system,sans-serif;--head:var(--font);--hw:800}
+:root,[data-design=classic][data-mode=dark]{color-scheme:dark;--bg:#0d1915;--card:#172822;--card2:#21372f;--line:#2f4a40;--ink:#f4f1e8;--mute:#a3b8ae;--main:#f4f1e8;--on-main:#0d1915;--done:#a9dc76;--on-done:#12210b;--acc:#a9dc76;--fix:#ff9d7a;--on-fix:#2c0f04}
+[data-design=classic][data-mode=light]{color-scheme:light;--bg:#edf2e8;--card:#fff;--card2:#dfe9da;--line:#c6d4c2;--ink:#12241c;--mute:#52665b;--main:#14352a;--on-main:#fff;--done:#a5d977;--on-done:#12210b;--acc:#43791b;--fix:#b43f18;--on-fix:#fff}
+[data-design=modern]{--r:18px;--font:"Geist",system-ui,-apple-system,sans-serif;--hw:600;--beer1:#f6c65a;--beer2:#e39a2d;--foam:#fff}
+[data-design=modern][data-mode=dark]{color-scheme:dark;--bg:#0a0b0d;--card:#141619;--card2:#1f2227;--line:#2c3037;--ink:#f6f7f9;--mute:#9aa1ac;--main:#f6f7f9;--on-main:#0a0b0d;--done:#2f62f0;--on-done:#fff;--acc:#86a8ff;--fix:#ff9a85;--on-fix:#2d0a03;--glow:#2f62f03d}
+[data-design=modern][data-mode=light]{color-scheme:light;--bg:#f7f8fa;--card:#fff;--card2:#eceef2;--line:#dde0e6;--ink:#0c0e12;--mute:#5c636f;--main:#0c0e12;--on-main:#fff;--done:#2456e6;--on-done:#fff;--acc:#2456e6;--fix:#b93a1e;--on-fix:#fff;--glow:#2456e61a}
+[data-design=fun]{--r:20px;--font:"Baloo 2",system-ui,sans-serif;--head:"Lilita One","Baloo 2",sans-serif;--hw:400;--beer1:#ffc928;--beer2:#f08a00;--foam:#fffaf0}
+[data-design=fun][data-mode=light]{color-scheme:light;--bg:#f6ad22;--card:#fff8e6;--card2:#ffe7b0;--line:#d8b26a;--ink:#2b1405;--mute:#66401c;--main:#2f6b2a;--on-main:#fff;--done:#ffc928;--on-done:#2b1405;--acc:#8a3b00;--fix:#a82a1c;--on-fix:#fff;--edge:#2b1405;--bub:#fff6}
+[data-design=fun][data-mode=dark]{color-scheme:dark;--bg:#1e0f07;--card:#3a2313;--card2:#54361f;--line:#7d5835;--ink:#fff3d9;--mute:#dfc49f;--main:#f7b52c;--on-main:#1e0f07;--done:#f7b52c;--on-done:#1e0f07;--acc:#f7b52c;--fix:#ff9a7a;--on-fix:#2b0a02;--edge:#0b0502;--bub:#f7b52c38}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1{font-size:34px;line-height:1.08;font-family:var(--head);font-weight:var(--hw);letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:21px;line-height:1.2;font-family:var(--head);font-weight:var(--hw);overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:640px;margin:0 auto;padding:22px 18px 120px;outline:0}
+.mute{color:var(--mute)} .small{font-size:14px}
+.stackv{display:grid;gap:12px} .sec{margin-top:30px;display:grid;gap:12px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button{display:grid;justify-items:center;gap:3px;padding:10px 2px 9px;font-size:13px;font-weight:600;color:var(--mute);min-height:60px}
+nav button[aria-current]{color:var(--ink)}
+nav button[aria-current] svg{color:var(--acc)}
+
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 6px -6px;color:var(--mute);font-weight:600;max-width:100%}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:end;gap:12px;background:var(--card);border-radius:26px;padding:22px 14px 0 22px;overflow:hidden}
+.hero>div{padding-bottom:22px;align-self:center;display:grid;gap:8px}
+.hero .mug{margin-bottom:-14px}
+.mug{display:block;width:100%;height:auto}
+.mug .liq{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+
+.row{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border-radius:20px;padding:18px;min-height:76px;transition:transform .12s}
+button.row:active,.tile:active{transform:scale(.98)}
+.row .g{flex:1}
+.row b,.name{display:block;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.row.off{opacity:.62}
+.row.done{background:var(--done);color:var(--on-done)}
+.row.done .mute{color:inherit;opacity:.8}
+.badge{flex:none;width:44px;height:44px;border-radius:14px;background:var(--card2);display:grid;place-items:center;font-weight:800;font-size:18px}
+.done .badge{background:var(--on-done);color:var(--done)}
+.pips{display:flex;gap:4px;margin-top:9px}.pips i{height:5px;flex:1;max-width:34px;border-radius:9px;background:var(--line)}.pips i.on{background:var(--done)}
+.done .pips{display:none}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.tile{background:var(--card);border-radius:22px;padding:16px;min-height:148px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:transform .12s}
+.tile .top{display:flex;justify-content:space-between;align-items:flex-start}
+.tile .num{font-size:46px;font-weight:800;line-height:.9;letter-spacing:-.04em}
+.tile.done{background:var(--done);color:var(--on-done)}
+.tile.skip{background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--mute)}
+.tile.part{box-shadow:inset 0 0 0 2px var(--done)}
+.tile span{font-size:14px;line-height:1.3;overflow-wrap:anywhere}.tile strong{display:block;font-size:16px}
+.tile .tag{margin-bottom:5px}
+.tag{display:inline-block;background:var(--fix);color:var(--on-fix);border-radius:99px;padding:2px 10px;font-size:13px!important;font-weight:700;width:max-content}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:17px;padding:10px 18px;font-weight:700;font-size:17px;background:var(--card2);text-align:center}
+.btn.main{background:var(--main);color:var(--on-main)}
+.btn.danger{color:var(--fix)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.sm{min-height:44px;width:auto;font-size:15px;border-radius:13px;padding:8px 14px}
+
+.rate{background:var(--card);border-radius:22px;padding:16px 16px 12px}
+.rate header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rate header b{font-size:18px}
+.rate output{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.rate.new output{color:var(--mute)}
+.ctl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center;margin-top:8px}
+.ctl>button{width:44px;height:44px;border-radius:14px;background:var(--card2);display:grid;place-items:center}
+.sl{position:relative;height:48px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.sl input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;margin:0}
+.sl i{position:absolute;left:0;right:0;top:19px;height:10px;border-radius:9px;background:var(--line)}
+.sl i+i{right:auto;width:calc(14px + (100% - 28px)*var(--v)/5);background:var(--done)}
+.sl u{position:absolute;top:10px;left:calc((100% - 28px)*var(--v)/5);width:28px;height:28px;border-radius:50%;background:var(--ink);box-shadow:0 2px 8px #0008}
+.sl:has(:focus-visible) u{outline:3px solid var(--acc);outline-offset:3px}
+.new .sl i+i{width:0}.new .sl u{background:var(--mute)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:0 58px}
+
+.reveal{background:var(--card);border-radius:26px;overflow:hidden;text-align:center}
+.reveal .pic{height:230px;display:grid;place-items:center;background:var(--card2)}
+.reveal .pic img{width:100%;height:230px;object-fit:contain;display:block}
+.reveal .pic .mug{width:150px}
+.reveal .txt{padding:20px 18px 24px;display:grid;gap:4px}
+.reveal h1{font-size:36px}
+.pop .pic>*{animation:up .7s cubic-bezier(.2,1.2,.3,1) both}.pop .txt>*{animation:up .6s .35s both}
+@keyframes up{from{opacity:0;transform:translateY(34px) scale(.94)}}
+.res{background:var(--card);border-radius:22px;padding:4px 18px}
+.res>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.res>div:first-child{border:0}
+.res b{font-size:20px;font-variant-numeric:tabular-nums}
+.res s{color:var(--mute);margin-right:8px;font-weight:500}.res .chg b{color:var(--fix)}
+
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:3px 18px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:8px 16px;border-radius:99px;background:var(--card);font-weight:600;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--main);color:var(--on-main)}
+.win{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:end;background:var(--done);color:var(--on-done);border-radius:26px;padding:20px 14px 0 22px;overflow:hidden}
+.win>div{padding-bottom:20px;align-self:center;overflow-wrap:anywhere}.win .big{font-size:52px;font-weight:800;line-height:1;margin-top:10px}
+.win img{width:116px;height:150px;object-fit:cover;border-radius:16px 16px 0 0}.win .mug{margin-bottom:-12px}
+.rk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rk:first-child{border:0}.rk em{font-style:normal;font-weight:800;color:var(--mute)}.rk b{font-variant-numeric:tabular-nums;font-size:19px}
+.rk .bar{grid-column:2/4;height:8px;border-radius:9px;background:var(--line)}.rk .bar i{display:block;height:100%;border-radius:9px;background:var(--done)}
+.sw{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:14px 18px;width:100%;min-height:64px}
+.sw .g{flex:1}.sw u{flex:none;width:54px;height:32px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.sw u::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.sw[aria-checked=true] u{background:var(--done)}.sw[aria-checked=true] u::after{transform:translateX(22px)}
+
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+.f input,.f select,.f textarea{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px;font-weight:500}
+.box{background:var(--card);border-radius:22px;padding:18px;display:grid;gap:14px}
+.box .f input,.box .f select{background:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px}.li .g{flex:1;overflow-wrap:anywhere}
+.ic{width:44px;height:44px;border-radius:13px;background:var(--card2);display:grid;place-items:center;flex:none}.ic[disabled]{opacity:.35}
+.f input[type=file]{padding:8px;color:var(--mute);font-size:14px}.f input::file-selector-button{font:inherit;font-weight:700;color:var(--ink);background:var(--card2);border:0;border-radius:10px;min-height:34px;padding:0 12px;margin-right:10px}
+.thumb{width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--bg)}
+.empty{text-align:center;padding:26px 18px;background:var(--card);border-radius:22px;color:var(--mute)}
+dialog{border:0;border-radius:26px;background:var(--solid,var(--card));color:var(--ink);padding:24px 20px 20px;width:min(420px,calc(100% - 32px));box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:14px}
+#warn{background:var(--fix);color:var(--on-fix);padding:12px 18px;text-align:center;font-weight:600;font-size:15px}
+[hidden]{display:none!important}
+main:focus-visible{outline:0}.hero h1{font-size:28px}.tile strong,.name,.reveal h1{hyphens:auto}.row.done .btn.sm{background:var(--on-done);color:var(--done)}
+.sl u{text-decoration:none}
+/* Rangliste */
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;padding-top:6px}
+.pod>button{display:grid;gap:4px;text-align:center;justify-items:center;font-size:14px;line-height:1.2}
+.pod .nm{font-weight:700;overflow-wrap:anywhere;hyphens:auto}
+.pod img{width:64px;height:72px;object-fit:contain;border-radius:12px}.pod .mug{width:64px;margin-right:-10px}
+.step{width:100%;border-radius:18px 18px 0 0;background:var(--card);display:grid;align-content:center;height:78px;margin-top:4px}
+.step b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.step small{font-size:13px;color:inherit}
+.p1 .step{background:var(--done);color:var(--on-done);height:128px}.p1 .step b{font-size:36px}.p2 .step{height:98px}
+.rk{width:100%;grid-template-columns:28px minmax(0,1fr) auto 20px;min-height:60px}.rk .bar{grid-column:2/5}.rk svg.i{width:20px;height:20px;color:var(--mute);transform:rotate(90deg);transition:transform .2s}
+.rk[aria-expanded=true] svg.i{transform:rotate(-90deg)}
+.more{background:var(--card2);border-radius:14px;padding:4px 14px;margin:0 0 14px}.more div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.more div:first-child{border:0}.more span:last-child{text-align:right;flex:none}
+.res>.grp{display:block;padding:0}.grp .rk{border:0}
+.cmp{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scroll-padding:18px;scrollbar-width:none}
+.cmp section{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:var(--card);border-radius:var(--r);padding:16px}
+.cmp ol{list-style:none;margin:8px 0 0;padding:0}.cmp li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}.cmp li b:first-child{color:var(--mute)}.cmp li.top{font-weight:700}
+/* Design-Auswahl */
+.designs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.designs button{background:var(--bg);color:var(--ink);font-family:var(--head);font-weight:var(--hw);border-radius:20px;padding:14px 6px 12px;display:grid;justify-items:center;gap:8px;font-size:15px;border:2px solid var(--line)}
+.designs .mug{width:58px;margin-right:-8px}.designs i{display:block;width:44px;height:8px;border-radius:9px;background:var(--done)}
+.designs button[aria-pressed=true]{outline:3px solid var(--sel);outline-offset:3px}
+.word{display:none}.face{display:none}
+/* Modern: ruhig und scharf, feine Linien, eine Akzentfarbe, ein leises Licht von oben */
+html[data-design=modern]{background:var(--bg)}
+html[data-design=modern] body{background:radial-gradient(90% 340px at 50% 0,var(--glow),transparent) no-repeat}
+html[data-design=modern] :is(.hero,.row,.tile,.rate,.reveal,.res,.box,.sw,.empty,.pick,.cmp section){border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line)}
+html[data-design=modern] :is(.row.done,.tile.done){box-shadow:none}
+html[data-design=modern] :is(.btn,.badge,.ic,.ctl>button,.pick>button,.f input,.f select){border-radius:12px}
+html[data-design=modern] .chips button{border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+html[data-design=modern] .sl i{height:6px;top:21px}html[data-design=modern] .sl u{background:#fff;box-shadow:0 0 0 1px #0002,0 2px 6px #0005}
+html[data-design=modern] .new .sl u{background:var(--mute)}
+html[data-design=modern] :is(h1,h2){letter-spacing:-.035em}
+html[data-design=modern] :is(.row b,.name,.rate header b,.btn){font-weight:600;letter-spacing:-.01em}
+html[data-design=modern] :is(.tile .num,.rate output,.step b){font-weight:600;letter-spacing:-.04em}
+html[data-design=modern] nav button{font-weight:500}
+/* Spaß: Die App ist ein volles Glas. Schaum oben, Perlen steigen auf, Bierdeckel und Kronkorken */
+html[data-design=fun] body{background:none}html[data-design=fun]{background:var(--bg)}
+html[data-design=fun] body::before{content:"";position:fixed;inset:0 0 auto;height:40px;z-index:4;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 0h120v20a14 14 0 0 1-24 5 17 17 0 0 1-30 4 13 13 0 0 1-21-3 16 16 0 0 1-28 1A11 11 0 0 1 0 20z' fill='%23fffaf0'/%3E%3C/svg%3E") 50% 0/120px 40px repeat-x;filter:drop-shadow(0 3px 0 var(--edge))}
+html[data-design=fun] body::after{content:"";position:fixed;inset:0 0 -260px;z-index:-1;pointer-events:none;background:radial-gradient(circle at 18% 22%,var(--bub) 7px,transparent 8px),radial-gradient(circle at 71% 58%,var(--bub) 11px,transparent 12px),radial-gradient(circle at 44% 82%,var(--bub) 5px,transparent 6px),radial-gradient(circle at 88% 12%,var(--bub) 4px,transparent 5px);background-size:260px 260px;animation:rise 9s linear infinite}
+@keyframes rise{to{transform:translateY(-260px)}}
+html[data-design=fun] main{padding-top:58px}html[data-design=fun] #warn{position:relative;z-index:6}
+html[data-design=fun] :is(.hero,.row,.tile,.rate,.reveal,.res,.box,.sw,.empty,.btn,.pick,.cmp section,.chips button,.step,dialog,.avatar){border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+html[data-design=fun] .tile{border-radius:26px;outline:2px dashed var(--line);outline-offset:-11px;padding:20px}
+html[data-design=fun] .tile.done{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 0h120v20a14 14 0 0 1-24 5 17 17 0 0 1-30 4 13 13 0 0 1-21-3 16 16 0 0 1-28 1A11 11 0 0 1 0 20z' fill='%23fffaf0'/%3E%3C/svg%3E") 50% 0/96px 32px repeat-x,linear-gradient(170deg,var(--beer1),var(--beer2));outline:0;padding-top:38px;color:#2b1405}
+html[data-design=fun] .tile.skip{background:var(--card2);color:var(--mute)}
+html[data-design=fun] .row.done{background:linear-gradient(100deg,var(--beer1),var(--beer2));color:#2b1405}
+html[data-design=fun] .tile:nth-child(odd){transform:rotate(-1.4deg)}html[data-design=fun] .tile:nth-child(even){transform:rotate(1.2deg)}
+html[data-design=fun] :is(.btn,button.row,.tile):active{transform:translateY(4px);box-shadow:none}
+html[data-design=fun] .badge{border-radius:50%;background:repeating-conic-gradient(#b9791b 0 9deg,#ffdf86 9deg 18deg);color:#2b1405;position:relative;isolation:isolate;font-family:var(--head);font-weight:400}
+html[data-design=fun] .badge::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#ffc928;z-index:-1}
+html[data-design=fun] h1{font-size:37px;letter-spacing:0;line-height:1}html[data-design=fun] .hero h1{font-size:30px}html[data-design=fun] h2{font-size:24px}
+html[data-design=fun] :is(.tile .num,.rate output,.step b){font-family:var(--head);font-weight:400;letter-spacing:0}
+html[data-design=fun] nav{border-top:3px solid var(--edge)}
+html[data-design=fun] .step{border-bottom:0;box-shadow:none}
+html[data-design=fun] .sl i{border:2px solid var(--edge);height:16px;top:16px;background:var(--card2)}html[data-design=fun] .sl i+i{background:linear-gradient(90deg,var(--beer1),var(--beer2))}
+html[data-design=fun] .sl u{background:none;box-shadow:none;width:28px;display:grid;place-items:center}
+html[data-design=fun] .sl u::after{content:"🍺";font-size:34px;font-style:normal;line-height:1}html[data-design=fun] .new .sl u{background:none;opacity:.55}
+html[data-design=fun] .word{display:block;font-weight:700;color:var(--acc);font-size:16px;min-height:24px}
+[data-design=fun] .face{display:block}html[data-design=fun] .hero .mug{animation:wob 2.6s ease-in-out infinite;transform-origin:50% 100%}
+html[data-design=fun] .reveal.pop .mug{animation:wob .5s ease-in-out 6}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+/* Online: Lobby und Werte der anderen */
+.code{font-size:40px;font-weight:800;letter-spacing:.12em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.guest{display:grid;justify-items:center;align-content:start;gap:7px;text-align:center;background:var(--card);border-radius:20px;padding:14px 6px 12px;font-size:14px;line-height:1.25;border:2px solid transparent}
+.guest .avatar{width:60px;height:60px}.guest b{overflow-wrap:anywhere;font-size:15px}.guest.on{border-color:var(--done)}
+.guest span:last-child{display:flex;align-items:center;gap:3px;color:var(--mute)}.guest.on span:last-child{color:var(--acc);font-weight:700}.guest svg.i{width:16px;height:16px;stroke-width:3}
+.oth{background:var(--card);border-radius:22px;padding:4px 16px}.oth>div{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:10px}.oth>div:first-child{border:0}
+.oth .who{display:flex;align-items:center;gap:10px;font-weight:700;overflow-wrap:anywhere}.oth .who .avatar{width:38px;height:38px;border-radius:12px}.oth .who .tag{margin-left:auto}
+.oth dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;text-align:center}.oth dt{font-size:13px;color:var(--mute)}.oth dd{margin:0;font-size:21px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.oth dd s{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.oth .vals{display:grid}.oth .vals>*{grid-area:1/1}.oth .none dl{visibility:hidden}.oth .none p{align-self:center;text-align:center}
+.oth .soft .vals,.oth .soft .tag{animation:soft 1.4s ease both}@keyframes soft{from{opacity:0}}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;font-weight:600;font-size:15px;text-align:center;z-index:9}
+#net{background:var(--card2);padding:8px 18px;text-align:center;font-size:14px;font-weight:600}
+body.busy main{opacity:.6;pointer-events:none}
+.f input.codein{text-transform:uppercase;font-size:24px;font-weight:800;letter-spacing:.1em;text-align:center;min-height:62px}
+/* Profil und Urkunde */
+.tier{display:block;width:100%;height:100%}
+.avatar{display:block;flex:none;width:48px;height:48px;border-radius:15px;overflow:hidden}
+html[data-design=fun] .avatar{border-width:2px;box-shadow:none}
+.avatar.big{width:min(190px,56vw);height:auto;aspect-ratio:1;border-radius:36px;margin:0 auto;touch-action:pan-y}
+.hi{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700}
+.pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;background:var(--card);border-radius:20px;padding:5px;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pick>button{width:52px;height:48px;border-radius:14px;background:var(--card2);display:grid;place-items:center}
+.pick b{display:block;font-size:18px;line-height:1.2}
+.cert{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 10px 34px #0006;background:#fffaf0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="warn" role="alert" hidden></div><div id="net" role="status" hidden>Keine Verbindung. Deine Werte sind auf dem Handy gesichert.</div>
+<script src="tiere.js"></script>
+<script src="config.js"></script>
+<script src="online.js"></script>
+<script src="music.js"></script>
+<script src="show.js"></script>
+<main id="main" tabindex="-1"></main>
+<nav aria-label="Hauptmenü"><div id="tabs"></div></nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<script>
+{
+/* ---------- Speicher ----------
+   Alles liegt auf dem Gerät. Online-Tastings sind zusätzlich in der Datenbank (Abschnitt "Online"). Aufbau der Daten:
+   tastings: vom Organisator angelegt (für alle gleich)
+   people:   Teilnehmer
+   ratings:  je Person und Bier ein Eintrag, Schlüssel "person|bier"
+   games:    Online-Tastings, bei denen man dabei ist: eigener Zugang (token) und letzter Stand
+   local:    gilt nur für dieses Gerät */
+const KEY='biertasting-v1';
+const store={
+  load(){try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},
+  save(d){
+    try{localStorage.setItem(KEY,JSON.stringify(d));warn('');return true}
+    catch{warn('Speichern klappt gerade nicht. Der Speicher ist voll oder in diesem Browser gesperrt.');return false}
+  }
+};
+function warn(t){const w=document.getElementById('warn');w.textContent=t;w.hidden=!t}
+
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const CATS=[['taste','Geschmack'],['smell','Geruch'],['look','Farbe/Schaum'],['label','Etikett']];
+const ORDER=['look','smell','taste','label'];
+const catName=k=>CATS.find(c=>c[0]===k)[1];
+const beer=(id,name,brewery)=>({id,name,brewery,img:'',show:'both'});
+const seed=()=>({
+  tastings:[{id:'beispiel',name:'Beispiel-Tasting',info:'Zum Ausprobieren',labelLate:true,rounds:[
+    {id:'r1',name:'Weizenbiere',open:true,beers:[
+      beer('w1','Schneider Weisse Original','Schneider Weisse'),beer('w2','Erdinger Weißbier','Erdinger Weißbräu'),
+      beer('w3','Weihenstephaner Hefeweißbier','Bayerische Staatsbrauerei Weihenstephan'),beer('w4','Paulaner Hefe-Weißbier','Paulaner Brauerei'),
+      beer('w5','Franziskaner Hefe-Weissbier','Spaten-Franziskaner-Bräu')]},
+    {id:'r2',name:'Pils',open:true,beers:[beer('p1','Jever Pilsener','Friesisches Brauhaus zu Jever'),beer('p2','Veltins Pilsener','Brauerei C. & A. Veltins'),
+      beer('p3','Bitburger Premium Pils','Bitburger Brauerei'),beer('p4','Krombacher Pils','Krombacher Brauerei')]},
+    {id:'r3',name:'Dunkle Biere',open:false,beers:[beer('d1','Köstritzer Schwarzbier','Köstritzer Schwarzbierbrauerei'),beer('d2','Paulaner Salvator','Paulaner Brauerei')]}
+  ]}],
+  people:[],ratings:{},local:{me:'',pin:'',countFix:false}
+});
+const begin=()=>({...seed(),...(Online.live?{tastings:[]}:{})}); // online startet man ohne Beispiel
+let D=store.load()||begin();D.games||=[];
+let unlocked=Online.live&&!!D.local.host;
+const save=()=>{const ok=store.save(D);if(unlocked)pushSoon();return ok};
+
+/* ---------- Daten lesen ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>v==null?'–':v.toFixed(1).replace('.',',');
+// Ids von Online-Tastings beginnen mit der Id des Spiels, z. B. "abc-r1"
+const gameOf=x=>D.games.find(g=>String(x||'').startsWith(g.id+'-'));
+const playable=()=>[...D.games.filter(g=>g.t&&g.state==='running').map(g=>g.t),...D.tastings.filter(t=>!t.online)];
+const everyT=()=>[...D.tastings,...D.games.map(g=>g.t).filter(Boolean)];
+const tasting=id=>everyT().find(t=>t.id===id);
+const findRound=id=>{for(const t of everyT())for(const r of t.rounds)if(r.id===id)return{t,r}};
+const findBeer=id=>{for(const t of everyT())for(const r of t.rounds){const n=r.beers.findIndex(b=>b.id===id);if(n>=0)return{t,r,b:r.beers[n],n:n+1}}};
+const me=()=>D.people.find(p=>p.id===D.local.me);
+const meId=x=>gameOf(x)?.pid??D.local.me;
+const peopleOf=t=>gameOf(t.id)?.people||D.people;
+const meIn=t=>peopleOf(t).find(p=>p.id===meId(t.id));
+const rkey=(b,p=meId(b))=>p+'|'+b;
+const ratingsOf=b=>gameOf(b)?.ratings||D.ratings;
+const rating=(b,p)=>ratingsOf(b)[rkey(b,p)];
+const blank=()=>({status:'draft',revealed:false,scores:{},fixes:[]});
+function edit(b,fn){const k=rkey(b);const r=D.ratings[k]||(D.ratings[k]=blank());fn(r);save();return r}
+// draft = in Arbeit, locked = aufgedeckt aber Etikett fehlt, done = fertig, skip = nicht getrunken
+const isDone=r=>!!r&&(r.status==='done'||r.status==='skip');
+const doneIn=beers=>beers.filter(b=>isDone(rating(b.id))).length;
+const lastFix=r=>r.fixes.length?r.fixes[r.fixes.length-1].scores:null;
+const valueOf=(r,cat,fix)=>(fix&&lastFix(r)?lastFix(r):r.scores)[cat];
+const beerName=b=>b.name||'Bier ohne Namen';
+
+/* ---------- Bausteine ---------- */
+const P={
+  tv:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M10 8l5 2.500-5 2.500z"/>',
+  crew:'<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2.200.8 3.500 3 3.500 6"/>',
+  beer:'<path d="M6 8h9v12H6zM15 11h2.5a1.5 1.5 0 0 1 1.500 1.500v3a1.500 1.500 0 0 1-1.500 1.500H15M6 8a2.500 2.500 0 0 1 1-4.500 3.500 3.500 0 0 1 6 .5 2 2 0 0 1 2 4"/>',
+  rank:'<path d="M4 20v-7h5v7M9.500 20V5h5v15M15 20v-10h5v10M3 20h18"/>',
+  set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  dev:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+let mugs=0;
+function mug(f){
+  const id='m'+(++mugs),y=(1-f)*122;
+  return `<svg class="mug" viewBox="0 0 150 190" aria-hidden="true"><defs><clipPath id="${id}"><path d="M18 34h84l-4 136a10 10 0 0 1-10 9H32a10 10 0 0 1-10-9z"/></clipPath>
+  <linearGradient id="${id}g" x1="0" x2="1"><stop stop-color="var(--beer1)"/><stop offset="1" stop-color="var(--beer2)"/></linearGradient></defs>
+  <path d="M101 66h17a18 18 0 0 1 18 18v36a18 18 0 0 1-18 18h-18" fill="none" stroke="var(--line)" stroke-width="13"/>
+  <path d="M18 34h84l-4 136a10 10 0 0 1-10 9H32a10 10 0 0 1-10-9z" fill="var(--bg)" opacity=".75"/>
+  <g clip-path="url(#${id})"><g class="liq" style="transform:translateY(${f?y:150}px)"><path d="M0 52h120v140H0z" fill="url(#${id}g)"/>
+  <circle cx="44" cy="150" r="3" fill="#fff" opacity=".5"/><circle cx="66" cy="120" r="2.500" fill="#fff" opacity=".5"/><circle cx="52" cy="92" r="2" fill="#fff" opacity=".5"/><circle cx="80" cy="142" r="2" fill="#fff" opacity=".5"/>
+  <path d="M0 38q10-9 20-2 9-11 22-3 10-10 22 0 11-9 21 1 9-7 35 4v18q-14 9-26 2-12 9-25 1-13 9-26 0-13 7-43-1z" fill="var(--foam)"/></g>
+  <path d="M29 46l3 122h9L38 46z" fill="#fff" opacity=".2"/></g>
+  <path d="M18 34h84l-4 136a10 10 0 0 1-10 9H32a10 10 0 0 1-10-9z" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="3"/>
+  <g class="face" stroke="#17131f" stroke-width="4" stroke-linecap="round" fill="none"><g fill="#fff" stroke-width="3"><circle cx="45" cy="112" r="12"/><circle cx="75" cy="112" r="12"/></g>
+  ${f>.75?'<path d="M39 106l12 12M51 106l-12 12M69 106l12 12M81 106l-12 12" stroke-width="3"/>':`<circle cx="${f>.4?41:46}" cy="113" r="3"/><circle cx="${f>.4?80:76}" cy="113" r="3"/>`}
+  <path d="M42 136q18 18 36 0z" fill="#ff4d6d"/></g></svg>`;
+}
+const WORDS=['Ab in den Ausguss','Nur im Notfall','Geht runter','Süffig!','Noch eins, bitte!','Flüssiges Gold!'];
+const word=v=>v==null?'Na, wie ist es?':WORDS[Math.round(v)];
+const back=(hash,t)=>`<button class="back" data-go="${hash}">${ic('back')}<span>${esc(t)}</span></button>`;
+const slider=(k,v)=>`<section class="rate ${v==null?'new':''}" data-cat="${k}"><header><b id="l-${k}">${catName(k)}</b><output>${num(v)}</output></header><span class="word">${word(v)}</span>
+  <div class="ctl"><button data-step="-1" aria-label="${catName(k)} 0,1 weniger">${ic('minus')}</button>
+  <div class="sl" style="--v:${v??2.5}"><i></i><i></i><u></u><input id="s-${k}" type="range" min="0" max="5" step="0.1" value="${v??2.5}" aria-labelledby="l-${k}"></div>
+  <button data-step="1" aria-label="${catName(k)} 0,1 mehr">${ic('plus')}</button></div><div class="scale" aria-hidden="true"><span>0</span><span>5</span></div></section>`;
+
+/* ---------- Profil ---------- */
+// look: a Tier, d Getränk, g Brille, h Hut, k Kleidung. Ohne eigene Wahl bekommt jeder ein festes Tier aus seiner id.
+const lookOf=p=>p.look||{a:[...p.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,7)%TIER_NAMEN.length,d:0,g:0,h:0,k:0};
+const avatar=(p,cls='')=>`<span class="avatar ${cls}">${tierBild(lookOf(p))}</span>`;
+const pickText=(k,v)=>{const [,l,o]=TIER_TEILE.find(x=>x[0]===k);return `<span class="small mute">${l} · ${v+1} von ${o.length}</span><b>${o[v]}</b>`};
+function turn(k,d){
+  const p=me();if(!p)return;const n=TIER_TEILE.find(x=>x[0]===k)[2].length,look={...lookOf(p)};
+  look[k]=(look[k]+d+n)%n;p.look=look;save();profileSoon();
+  document.querySelector('.avatar.big').innerHTML=tierBild(look);document.querySelector(`[data-pick=${k}] div`).innerHTML=pickText(k,look[k]);
+}
+
+/* ---------- Ansichten ---------- */
+const V={};
+const tRow=(t,extra='')=>{const b=t.rounds.flatMap(r=>r.beers),n=doneIn(b),f=b.length&&n===b.length;
+  return `<button class="row ${f?'done':''}" data-a="join" data-id="${t.id}"><span class="g"><b>${esc(t.name||'Ohne Namen')}</b><span class="mute small">${extra}${t.info?esc(t.info)+' · ':''}${t.rounds.length} ${t.rounds.length===1?'Runde':'Runden'} · ${f?'alles fertig':`${n} von ${b.length} Bieren`}</span></span>${ic(f?'ok':'next')}</button>`};
+const gRow=g=>g.state==='lobby'?`<button class="row" data-go="lobby-${g.id}"><span class="badge">${ic('crew')}</span><span class="g"><b>${esc(g.t.name||'Ohne Namen')}</b><span class="mute small">Lobby offen · ${g.people.length} dabei</span></span>${ic('next')}</button>`:tRow(g.t,g.gone?'Beendet · ':'Online · ');
+V.start=()=>{
+  const all=playable().flatMap(t=>t.rounds.flatMap(r=>r.beers)),d=doneIn(all),on=D.games.filter(g=>g.t&&!g.gone);
+  return `<div class="hero"><div><h1>Tims Biertasting App</h1>${me()?`<button class="hi" data-go="profil" aria-label="Profil von ${esc(me().name)} öffnen">${avatar(me())}<span>Prost, ${esc(me().name)}!</span></button>`:''}<p class="mute">${d?`${d} von ${all.length} Bieren geschafft.`:'Blind probieren, bewerten, aufdecken.'}</p></div>${mug(.3+.7*(all.length?d/all.length:0))}</div>
+  <div class="stackv" style="margin-top:16px"><button class="btn main" style="min-height:64px;font-size:20px" data-go="teilnehmen">Teilnehmen</button></div>
+  ${on.length?`<div class="sec"><h2>Weitermachen</h2>${on.map(gRow).join('')}</div>`:''}`;
+};
+V.teilnehmen=()=>{
+  const mine=D.tastings.filter(t=>!t.online),on=D.games.filter(g=>g.t);
+  return `${back('start','Bier-Tastings')}<h1>Teilnehmen</h1>
+  <div class="box" style="margin-top:18px"><div><h2>Gemeinsam online</h2><p class="mute" style="margin-top:4px">Mit dem Code vom Host kommst du in die Lobby. Jeder bewertet am eigenen Handy.</p></div><button class="btn main" data-go="beitreten">Beitreten</button></div>
+  ${on.length?`<div class="sec"><h2>Deine Online-Tastings</h2>${on.map(gRow).join('')}</div>`:''}
+  ${mine.length?`<div class="sec"><h2>Auf diesem Gerät</h2>${mine.map(t=>tRow(t)).join('')}</div>`:''}`;
+};
+V.tasting=id=>{
+  const t=tasting(id);if(!t)return V.teilnehmen();const g=gameOf(id);if(g?.state==='lobby')return V.lobby(g.id);
+  return `${back('teilnehmen','Teilnehmen')}<h1>${esc(t.name||'Ohne Namen')}</h1>${t.info?`<p class="mute" style="margin-top:6px">${esc(t.info)}</p>`:''}
+  ${finished(t)?`<button class="btn main" style="margin-top:20px" data-go="urkunde-${id}">Deine Urkunde ansehen</button>`:''}
+  ${g?`<button class="row" style="margin-top:18px;padding:12px 16px" data-go="lobby-${g.id}">${ic('crew')}<span class="g"><b>${g.people.length} Mitspieler</b><span class="mute small">${g.gone?'Dieses Tasting ist beendet. Dein Stand bleibt hier.':'Code '+esc(g.code)}</span></span>${ic('next')}</button>`:''}
+  <div class="sec" style="margin-top:22px">${t.rounds.map((r,i)=>{const n=doneIn(r.beers),f=r.beers.length&&n===r.beers.length;
+    if(!r.open)return `<div class="row off"><span class="badge">${ic('lock')}</span><span class="g"><b>Runde ${i+1}: ${esc(r.name)}</b><span class="mute small">Noch nicht freigeschaltet</span></span></div>`;
+    return `<button class="row ${f?'done':''}" data-go="runde-${r.id}"><span class="badge">${f?ic('ok'):i+1}</span><span class="g"><b>Runde ${i+1}: ${esc(r.name)}</b><span class="mute small">${f?'Fertig':`${n} von ${r.beers.length} Bieren`}</span><span class="pips">${r.beers.map(b=>`<i class="${isDone(rating(b.id))?'on':''}"></i>`).join('')}</span></span>${ic('next')}</button>`}).join('')||'<p class="empty">Hier gibt es noch keine Runden.</p>'}</div> ${canShow(t,'')?`<div class="sec">${showBtn(t.id,'','Große Gesamtauswertung')}</div>`:''}${!finished(t)&&allBeers(t).length?'<p class="small mute" style="margin-top:16px;text-align:center">Wenn alle Biere fertig sind, bekommst du hier deine Urkunde.</p>':''}`;
+};
+V.runde=id=>{
+  const x=findRound(id);if(!x||!x.r.open)return x?V.tasting(x.t.id):V.teilnehmen();
+  const {t,r}=x,n=doneIn(r.beers),i=t.rounds.indexOf(r),f=r.beers.length&&n===r.beers.length;
+  return `${back('tasting-'+t.id,t.name)}<h1>Runde ${i+1}: ${esc(r.name)}</h1><p class="mute" style="margin:6px 0 20px">${f?'Runde fertig. Prost!':`${n} von ${r.beers.length} Bieren fertig`}</p>
+  <div class="tiles">${r.beers.map((b,j)=>{const q=rating(b.id),s=q?.status;
+    const cls=s==='done'?'done':s==='skip'?'skip':s==='locked'?'part':'';
+    const txt=s==='skip'?`${q.revealed?`<strong>${esc(beerName(b))}</strong>`:''}Nicht getrunken`:q?.revealed?`<strong>${esc(beerName(b))}</strong>${s==='locked'?'Etikett fehlt noch':'Geschmack '+num(valueOf(q,'taste',true))}`:q&&Object.keys(q.scores).length?'Angefangen':'Noch offen';
+    return `<button class="tile ${cls}" data-go="bier-${b.id}" aria-label="Bier ${j+1}"><span class="top"><span class="num">${j+1}</span>${isDone(q)?ic('ok'):''}</span><span>${q?.fixes.length?'<span class="tag">Korrigiert</span>':''}<span style="display:block">${txt}</span></span></button>`}).join('')}</div>${r.beers.length?'':'<p class="empty">In dieser Runde sind noch keine Biere.</p>'}${canShow(t,r.id)?`<div class="sec">${showBtn(t.id,r.id,'Große Auswertung dieser Runde',f?'main':'')}</div>`:''}`;
+};
+let justRevealed='',fixing=null;
+function revealCard(b,pop){
+  const img=b.img&&b.show!=='name',name=b.show!=='image'||!b.img;
+  return `<div class="reveal ${pop?'pop':''}"><div class="pic">${img?`<img src="${esc(b.img)}" alt="${name?'':'Bild von '}${esc(beerName(b))}">`:mug(1)}</div><div class="txt"><p class="mute">Es handelt sich um</p>${name?`<h1>${esc(beerName(b))}</h1>${b.brewery?`<p class="mute">${esc(b.brewery)}</p>`:''}`:'<h2>das Bier auf dem Bild</h2>'}</div></div>`;
+}
+const need=(t)=>ORDER.filter(k=>k!=='label'||!t.labelLate);
+V.bier=id=>{
+  const x=findBeer(id);if(!x||!x.r.open)return V.teilnehmen();
+  const g=gameOf(id),{t,r,b,n}=x,q=rating(b.id)||blank(),nx=r.beers[n],pop=justRevealed===id;justRevealed='';
+  const head=`${back('runde-'+r.id,`Runde ${t.rounds.indexOf(r)+1}: ${r.name}`)}`;
+  const next=nx?`<button class="btn main" data-go="bier-${nx.id}">Weiter zu Bier ${n+1}</button>`:`<button class="btn main" data-go="tasting-${t.id}">Zurück zu den Runden</button>`;
+  if(q.status==='skip')return `${head}<h1>Bier ${n}</h1><div class="stackv" style="margin-top:18px">${q.revealed?revealCard(b,pop):''}<div class="empty"><h2 style="color:var(--ink)">Nicht getrunken</h2><p>Dieses Bier zählt bei dir nicht in die Auswertung.</p></div>${g?others(g,x):''}
+    ${next}${q.revealed?'':`<button class="btn" data-a="askReveal" data-id="${id}">Bier aufdecken</button>${g?'':`<button class="btn" data-a="unskip" data-id="${id}">Doch getrunken</button>`}`}</div>`;
+  if(g?.gone&&!isDone(q))return `${head}<h1>Bier ${n}</h1><p class="empty" style="margin-top:18px">Der Host hat dieses Tasting beendet. Hier kann nichts mehr bewertet werden.</p>`;
+  if(q.status==='draft'){
+    const ks=need(t);
+    return `${head}<h1>Bier ${n}</h1><p class="mute" style="margin:6px 0 18px">0 ist schlecht, 5 ist am besten.${t.labelLate?' Das Etikett bewertest du nach dem Aufdecken.':''}</p>
+    <div class="stackv">${ks.map(k=>slider(k,q.scores[k])).join('')}<button class="btn main" id="revealBtn" data-a="askReveal" data-id="${id}"></button><button class="btn" data-a="skip" data-id="${id}">Nicht getrunken</button></div>`;
+  }
+  if(q.status==='locked')return `${head}<h1>Bier ${n}</h1><div class="stackv" style="margin-top:18px">${revealCard(b,pop)}<p class="mute">Jetzt fehlt nur noch das Etikett. Deine anderen Werte sind gesperrt.</p>${slider('label',q.scores.label)}<button class="btn main" data-a="lockLabel" data-id="${id}" id="labelBtn">Etikett bewerten</button></div>`;
+  if(fixing?.id===id)return `${head}<h1>Bier ${n} korrigieren</h1><p class="mute" style="margin:6px 0 18px">Deine erste Bewertung bleibt gespeichert. Die Korrektur ist immer als solche zu sehen.</p>
+    <div class="stackv">${ORDER.map(k=>slider(k,fixing.scores[k])).join('')}<button class="btn main" data-a="saveFix">Korrektur speichern</button><button class="btn" data-a="cancelFix">Abbrechen</button></div>`;
+  const fx=lastFix(q);
+  return `${head}<h1>Bier ${n}</h1><div class="stackv" style="margin-top:18px">${revealCard(b,pop)}
+    <div class="res">${ORDER.map(k=>{const o=q.scores[k],c=fx?fx[k]:o;return `<div class="${c!==o?'chg':''}"><span>${catName(k)}</span><span>${c!==o?`<s>${num(o)}</s>`:''}<b>${num(c)}</b></span></div>`}).join('')}</div>
+    ${fx?`<p class="small mute"><span class="tag">Korrigiert</span> ${q.fixes.length>1?q.fixes.length+' Mal, zuletzt':''} am ${new Date(q.fixes[q.fixes.length-1].at).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} Uhr. Durchgestrichen steht der erste Wert.</p>`:''}
+    ${g?others(g,x):''}${next}${g?.gone?'':`<button class="btn" data-a="fix" data-id="${id}">Korrektur machen</button>`}</div>`;
+};
+// Was die anderen gegeben haben. Der Server schickt es erst, wenn man das Bier selbst abgeschlossen hat.
+const SHORT={taste:'Geschmack',smell:'Geruch',look:'Farbe',label:'Etikett'};
+// Jeder hat von Anfang an seinen festen Platz, damit nichts springt, wenn der Nächste fertig ist.
+function othersList(g,b){
+  const val=(q,k)=>valueOf(q,k,true);
+  return g.people.filter(p=>p.id!==g.pid).map(p=>{const q=rating(b.id,p.id),ok=isDone(q),skip=q?.status==='skip';
+    return {id:p.id,sig:JSON.stringify([p.name,p.look,g.gone,ok&&q]),html:`<span class="who">${avatar(p)}<span>${esc(p.name)}</span>${ok&&q.fixes.length?'<span class="tag">Korrigiert</span>':''}</span>
+      <div class="vals ${ok&&!skip?'':'none'}"><dl>${CATS.map(([k])=>`<div><dt>${SHORT[k]}</dt><dd>${ok&&!skip?num(val(q,k))+(val(q,k)!==q.scores[k]?`<s>${num(q.scores[k])}</s>`:''):'–'}</dd></div>`).join('')}</dl>${ok&&!skip?'':`<p class="mute small">${skip?'Nicht getrunken':g.gone?'Nicht bewertet':'Probiert noch'}</p>`}</div>`}});
+}
+function others(g,{b}){
+  const l=othersList(g,b);
+  return `<h2 style="margin-top:12px">Das sagen die anderen</h2>${l.length?`<div class="oth" data-beer="${b.id}">${l.map(o=>`<div data-pl="${esc(o.id)}" data-sig="${esc(o.sig)}">${o.html}</div>`).join('')}</div>`:'<p class="mute small">Außer dir ist noch niemand dabei.</p>'}`;
+}
+// Nur die Zeilen austauschen, in denen sich etwas geändert hat, und die Werte sanft einblenden
+function patchOthers(g,b){
+  const box=document.querySelector('.oth'),l=othersList(g,b);if(!box||box.dataset.beer!==b.id||g.gone)return false;
+  const rows=[...box.children];if(rows.length!==l.length||rows.some((r,i)=>r.dataset.pl!==l[i].id))return false;
+  rows.forEach((r,i)=>{if(r.dataset.sig===l[i].sig)return;r.dataset.sig=l[i].sig;r.innerHTML=l[i].html;r.classList.remove('soft');void r.offsetWidth;r.classList.add('soft')});
+  return true;
+}
+
+/* ---------- Beitreten und Lobby ---------- */
+let found=null,joinErr='';
+V.beitreten=code=>{
+  const c=found?.code||code.toUpperCase();
+  return `${back('teilnehmen','Teilnehmen')}<h1>${found?esc(found.name||'Biertasting'):'Beitreten'}</h1>
+  ${found?`<p class="mute" style="margin-top:6px">${found.info?esc(found.info)+' · ':''}${found.players} dabei · ${found.state==='lobby'?'Lobby offen':'läuft schon, du kannst noch einsteigen'}</p>
+  <form class="box" id="joinform" style="margin-top:18px"><label class="f">Dein Name im Tasting<input id="jname" value="${esc(me()?.name||'')}" maxlength="40" autocomplete="off"></label>${joinErr?`<p role="alert" style="color:var(--fix)">${esc(joinErr)}</p>`:''}<button class="btn main">Lobby betreten</button><button class="btn" type="button" data-a="otherCode">Anderer Code</button></form>`
+  :`<form class="box" id="codeform" style="margin-top:18px"><label class="f">Code vom Host<input id="jcode" class="codein" value="${esc(c)}" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>${joinErr?`<p role="alert" style="color:var(--fix)">${esc(joinErr)}</p>`:''}<button class="btn main">Tasting suchen</button></form>
+  ${Online.live?'':'<p class="mute small" style="margin-top:14px">Probelauf: Mit dem Code PROST kommst du in eine Lobby mit erfundenen Mitspielern.</p>'}`}`;
+};
+const amHost=g=>!!hostTok()&&!!g.people.find(p=>p.id===g.pid)?.host;
+V.lobby=id=>{
+  const g=D.games.find(x=>x.id===id);if(!g?.t)return V.teilnehmen();
+  const h=amHost(g)&&!g.gone,wait=g.state==='lobby',mine=g.people.find(p=>p.id===g.pid),rd=g.people.filter(p=>p.ready).length;
+  return `${wait?back('teilnehmen','Teilnehmen'):back('tasting-'+g.t.id,'Runden')}<h1>${esc(g.t.name||'Biertasting')}</h1>${g.t.info?`<p class="mute" style="margin-top:6px">${esc(g.t.info)}</p>`:''}
+  ${g.gone?'<p class="empty" style="margin-top:18px">Dieses Tasting ist beendet.</p>':`<div class="box" style="margin-top:18px;text-align:center"><div><p class="mute small">Code zum Beitreten</p><p class="code">${esc(g.code)}</p></div><button class="btn" data-a="share" data-id="${id}">${Online.live?'Freunde einladen':'Code kopieren'}</button></div>`}
+  <div class="sec"><h2>${wait?`${rd} von ${g.people.length} bereit`:`${g.people.length} Mitspieler`}</h2><div class="crowd">${g.people.map(p=>{const tag=h&&p.id!==g.pid?'button':'div';
+    return `<${tag} class="guest ${wait&&p.ready?'on':''}" ${tag==='button'?`data-a="guest" data-id="${id}" data-p="${esc(p.id)}"`:''}>${avatar(p)}<b>${esc(p.name)}</b><span>${p.host?'Host':''}${p.host&&wait?' · ':''}${wait?(p.ready?ic('ok')+'Bereit':'Wartet'):p.host?'':p.id===g.pid?'Du':'Dabei'}</span></${tag}>`}).join('')}</div>
+    ${h?'<p class="mute small">Tippe auf einen Mitspieler, um ihn zu entfernen oder auf einem neuen Handy wieder reinzulassen.</p>':''}</div>
+  <div class="sec">${wait&&!g.gone?`${h?`<button class="btn main" data-a="startGame" data-id="${id}">Tasting starten</button><button class="btn" data-a="ready" data-id="${id}">${mine?.ready?'Doch nicht bereit':'Ich bin bereit'}</button><p class="mute small" style="text-align:center">Du kannst jederzeit starten, auch wenn noch nicht alle bereit sind.</p>`
+    :`<button class="btn ${mine?.ready?'':'main'}" data-a="ready" data-id="${id}">${mine?.ready?'Doch nicht bereit':'Ich bin bereit'}</button><p class="mute small" style="text-align:center">Der Host startet das Tasting. Es geht dann von selbst los.</p>`}
+    ${h?'':`<button class="btn danger" data-a="leave" data-id="${id}">Lobby verlassen</button>`}`
+    :`<button class="btn main" data-go="tasting-${g.t.id}">Zu den Runden</button>`}
+    ${g.gone?`<button class="btn danger" data-a="forget" data-id="${id}">Aus meiner App entfernen</button>`:''}</div>
+  ${Online.live?'':'<p class="mute small" style="margin-top:16px;text-align:center">Probelauf: Die Mitspieler sind erfunden und bewerten von selbst.</p>'}`;
+};
+
+const showBtn=(id,r,label,cls='')=>`<button class="btn ${cls}" data-a="show" data-id="${id}" data-r="${r}">${ic('tv')}${label}</button>`;
+const canShow=(t,r)=>{const g=gameOf(t.id),b=allBeers(t,r);return b.length>0&&((g&&!g.gone&&amHost(g))||b.every(o=>isDone(rating(o.b.id))))};
+const F={cat:'taste',t:'',r:'',who:'me'};
+let openRow='';
+const finished=t=>!!me()&&allBeers(t).length>0&&allBeers(t).every(o=>isDone(rating(o.b.id)));
+const BEST={taste:'Bester Geschmack',smell:'Bester Geruch',look:'Beste Farbe und Schaum',label:'Bestes Etikett'};
+const allBeers=(t,round='')=>t.rounds.flatMap((r,ri)=>round&&r.id!==round?[]:r.beers.map((b,i)=>({b,r,pos:`Runde ${ri+1}, Bier ${i+1}`})));
+// Rangliste: gleiche Werte teilen sich einen Platz
+function ranking(t,ppl,cat,round){
+  const fix=D.local.countFix;
+  const list=allBeers(t,round).map(o=>{
+    const rs=ppl.map(p=>rating(o.b.id,p.id)).filter(q=>q&&(q.status==='done'||(q.status==='locked'&&cat!=='label'))&&valueOf(q,cat,fix)!=null);
+    return {...o,n:rs.length,v:rs.length?Math.round(rs.reduce((s,q)=>s+valueOf(q,cat,fix),0)/rs.length*10+1e-9)/10:null,fixed:rs.some(q=>q.fixes.length)};
+  }).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);
+  list.forEach((o,i)=>o.rank=i&&list[i-1].v===o.v?list[i-1].rank:i+1);
+  return list;
+}
+const known=b=>!!rating(b.id)?.revealed;
+const shown=o=>known(o.b)?beerName(o.b):`${o.pos} (für dich noch verdeckt)`;
+V.auswertung=()=>{
+  const t=playable().find(x=>x.id===F.t)||playable()[0];
+  if(!t)return '<h1>Auswertung</h1><p class="empty" style="margin-top:20px">Noch kein Tasting da.</p>';
+  F.t=t.id;if(!t.rounds.some(r=>r.id===F.r))F.r='';
+  const g=gameOf(t.id),many=peopleOf(t).length>1;if(!many)F.who='me';
+  const mine=[meIn(t)].filter(Boolean),ppl=F.who==='me'?mine:peopleOf(t),fix=D.local.countFix;
+  const list=ranking(t,ppl,F.cat,F.r);
+  const chip=(f,v,l)=>`<button data-f="${f}" data-v="${esc(v)}" aria-pressed="${F[f]===v}">${esc(l)}</button>`;
+  const pic=o=>known(o.b)&&o.b.img&&o.b.show!=='name'?`<img src="${esc(o.b.img)}" alt="">`:mug(Math.max(o.v/5,.3));
+  const top=list.slice(0,3),pod=[top[1],top[0],top[2]].filter(Boolean);
+  const details=o=>{
+    const rows=CATS.map(([k,l])=>{const x=ranking(t,ppl,k,F.r).find(y=>y.b.id===o.b.id);return `<div><span>${l}</span><span>${x?`<b>${num(x.v)}</b> · Platz ${x.rank}`:'–'}</span></div>`}).join('');
+    const who=F.who==='all'?peopleOf(t).map(p=>{const q=rating(o.b.id,p.id),v=q&&q.status!=='draft'&&q.status!=='skip'?valueOf(q,F.cat,fix):null;return `<div><span>${esc(p.name)}, ${catName(F.cat)}</span><span><b>${q?.status==='skip'?'nicht getrunken':num(v)}</b></span></div>`}).join(''):'';
+    const q=F.who==='me'&&mine[0]?rating(o.b.id):null;
+    const f=q?.fixes.length?`<div><span>Korrigiert, ${catName(F.cat)}</span><span><s style="margin:0">${num(q.scores[F.cat])}</s> <b>${num(lastFix(q)[F.cat])}</b></span></div>`:'';
+    return `<div class="more">${rows}${who}${f}</div>`;
+  };
+  const full=`<div class="pod">${pod.map(o=>`<button class="p${Math.min(o.rank,3)}" data-row="${o.b.id}">${pic(o)}<span class="nm">${esc(shown(o))}</span><span class="step"><b>${num(o.v)}</b><small>Platz ${o.rank}</small></span></button>`).join('')}</div>
+    <div class="res">${list.map(o=>`<div class="grp" ${o===list[0]?'':'style="border-top:1px solid var(--line)"'}><button class="rk" style="display:grid" data-row="${o.b.id}" aria-expanded="${openRow===o.b.id}"><em>${o.rank}</em><span><span class="name" style="font-size:16px">${esc(shown(o))}</span><span class="small mute">${o.pos}${F.who==='all'?` · ${o.n} ${o.n===1?'Bewertung':'Bewertungen'}`:''}${o.fixed?' · korrigiert':''}</span></span><b>${num(o.v)}</b>${ic('next')}<span class="bar"><i style="width:${o.v*20}%"></i></span></button>${openRow===o.b.id?details(o):''}</div>`).join('')}</div>`;
+  const compare=()=>`<div class="cmp" aria-label="Vergleich">${peopleOf(t).map(p=>{const l=ranking(t,[p],F.cat,F.r);return `<section><h2>${esc(p.name)}</h2>${l.length?`<ol>${l.map(o=>`<li class="${o.rank===1?'top':''}"><b>${o.rank}</b><span>${esc(shown(o))}</span><b>${num(o.v)}</b></li>`).join('')}</ol>`:'<p class="mute small">Noch keine Bewertung</p>'}</section>`}).join('')}</div>`;
+  return `<h1>Auswertung</h1><div class="stackv" style="margin-top:16px">
+  ${playable().length>1?`<div class="chips" role="group" aria-label="Tasting">${playable().map(x=>chip('t',x.id,x.name||'Ohne Namen')).join('')}</div>`:''}
+  ${many?`<div class="chips" role="group" aria-label="Wer">${chip('who','me','Meine Biere')}${chip('who','all','Alle zusammen')}${chip('who','cmp','Vergleich')}</div>`:''}
+  ${g&&F.who!=='me'?'<p class="mute small">Die Werte der anderen zählen hier mit, sobald du das Bier selbst abgeschlossen hast.</p>':''}
+  <div class="chips" role="group" aria-label="Kategorie">${CATS.map(c=>chip('cat',c[0],c[1])).join('')}</div>
+  ${t.rounds.length>1?`<div class="chips" role="group" aria-label="Runde">${chip('r','','Alle Runden')}${t.rounds.map((r,i)=>chip('r',r.id,`${i+1}: ${r.name}`)).join('')}</div>`:''}
+  ${list.length?`<h2 style="margin-top:8px">${BEST[F.cat]}</h2>${F.who==='cmp'?compare():full}`
+  :`<div class="empty"><h2 style="color:var(--ink)">Noch nichts zu vergleichen</h2><p>Bewerte ein Bier und decke es auf, dann steht es hier.</p></div>`}
+  ${canShow(t,F.r)?showBtn(t.id,F.r,F.r?'Große Auswertung dieser Runde':'Große Gesamtauswertung'):''}
+  <button class="sw" role="switch" aria-checked="${fix}" data-a="countFix"><span class="g"><span class="name" style="font-size:16px">Korrekturen zählen</span><span class="small mute">${fix?'Es gilt der korrigierte Wert.':'Es gilt die erste, blinde Bewertung.'}</span></span><u></u></button>
+  ${ranking(t,ppl,'taste','').length?`<button class="btn main" data-a="pdf" id="pdfBtn">Als PDF speichern</button><p class="small mute" id="pdfMsg" role="status" style="text-align:center">Das ganze Tasting zum Ausdrucken, ${F.who==='me'?'mit deinen Bewertungen':'mit allen Teilnehmern'}.</p>`:''}
+  ${finished(t)?`<button class="btn" data-go="urkunde-${t.id}">Deine Urkunde ansehen</button>`:''}</div>`;
+};
+
+/* ---------- PDF ---------- */
+// Die eingebaute PDF-Schrift kennt nur westeuropäische Zeichen: č wird zu c, Emojis entfallen
+const pdfText=s=>[...String(s??'')].map(c=>/[\x20-\x7e\xa0-\xff–]/.test(c)?c:c.normalize('NFD').replace(/[^\x20-\x7e]/g,'')).join('').replace(/ +/g,' ').trim();
+let lib;
+const loadPdf=()=>lib||=new Promise((ok,no)=>{const x=document.createElement('script');x.src='jspdf.umd.min.js';x.onload=()=>ok(window.jspdf.jsPDF);x.onerror=()=>{lib=null;no(new Error('lib'))};document.head.append(x)});
+function buildPdf(PDF,t,ppl){
+  const d=new PDF({unit:'mm',format:'a4'}),L=16,R=194,G=[20,53,42],HOP=[165,217,119],GREY=[95,110,102];
+  let y=0;
+  const say=(s,x,yy,size,o={})=>{d.setFont('helvetica',o.bold?'bold':'normal');d.setFontSize(size);d.setTextColor(...(o.c||G));d.text(typeof s==='string'?pdfText(s):s,x,yy,{align:o.a||'left'})};
+  const fit=(s,w,size,bold,max=2)=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(size);const l=d.splitTextToSize(pdfText(s)||'-',w);if(l.length>max){l.length=max;l[max-1]=l[max-1].slice(0,-2)+'...'}return l};
+  const cup=(x,yy,h,v)=>{const w=h*.55;d.setDrawColor(...G);d.setLineWidth(.5);d.roundedRect(x+w-.6,yy+h*.28,w*.42,h*.42,1.4,1.4,'S');d.setFillColor(255,255,255);d.rect(x,yy,w,h,'F');const f=h*.8*v/5;d.setFillColor(238,166,48);d.rect(x,yy+h-f,w,f,'F');d.setFillColor(255,244,214);d.rect(x,yy+h-f-1.6,w,1.8,'F');d.rect(x,yy,w,h,'S')};
+  const times=allBeers(t).flatMap(o=>ppl.map(p=>rating(o.b.id,p.id)?.at)).filter(Boolean);
+  const day=new Date(times.length?Math.max(...times):Date.now()).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+  const list=ranking(t,ppl,'taste',''),solo=ppl.length===1;
+  d.setFillColor(...G);d.rect(0,0,210,46,'F');
+  say('Tims Biertasting App',L,14,11,{c:HOP,bold:true});
+  say(fit(t.name||'Biertasting',R-L,25,true,1),L,27,25,{c:[255,255,255],bold:true});
+  say(fit(`${ppl.map(p=>p.name).join(', ')} · ${day}`,R-L,11,false,1),L,37,11,{c:[215,228,220]});
+  y=60;say('Bester Geschmack',L,y,16,{bold:true});y+=6;
+  const base=y+66,order=[list[1],list[0],list[2]],w=56;
+  order.forEach((o,i)=>{if(!o)return;const x=L+i*(w+5),h=[24,34,16][i];
+    d.setFillColor(...(i===1?HOP:[226,236,221]));d.roundedRect(x,base-h,w,h,2,2,'F');
+    say(num(o.v),x+w/2,base-h/2+1,i===1?22:16,{bold:true,a:'center'});say('Platz '+o.rank,x+w/2,base-h/2+6.5,9,{a:'center'});
+    const nl=fit(shown(o),w-4,11,true);say(nl,x+w/2,base-h-3-(nl.length-1)*4.6,11,{bold:true,a:'center'});
+    const py=base-h-28;let drawn=false;
+    if(known(o.b)&&o.b.img&&o.b.show!=='name')try{const p=d.getImageProperties(o.b.img),k=Math.min(20/p.width,16/p.height);d.addImage(o.b.img,'JPEG',x+w/2-p.width*k/2,py,p.width*k,p.height*k);drawn=true}catch{}
+    if(!drawn)cup(x+w/2-5,py,15,o.v)});
+  y=base+12;
+  const page=()=>{d.addPage();y=20};
+  const cols=[['taste',133],['smell',149],['look',173],['label',R]];
+  const head=()=>{say('Platz',L,y,9,{c:GREY});say('Bier',30,y,9,{c:GREY});cols.forEach(([k,x])=>say(catName(k),x,y,9,{c:GREY,a:'right'}));y+=2.5;d.setDrawColor(...G);d.setLineWidth(.4);d.line(L,y,R,y)};
+  say('Die ganze Rangliste',L,y,16,{bold:true});y+=9;head();
+  const per=Object.fromEntries(CATS.map(([k])=>[k,ranking(t,ppl,k,'')]));
+  for(const o of list){
+    const nl=fit(shown(o),82,11,true),h=nl.length*4.6+8.5;
+    if(y+h>280){page();head()}
+    say(String(o.rank),L,y+6,11,{bold:true});say(nl,30,y+6,11,{bold:true});
+    say(fit([known(o.b)&&o.b.show!=='image'?o.b.brewery:'',o.r.name,o.fixed?'korrigiert':''].filter(Boolean).join(' · '),82,8.5,false,1),30,y+1.8+nl.length*4.6+4,8.5,{c:GREY});
+    cols.forEach(([k,x])=>{const v=per[k].find(z=>z.b.id===o.b.id),best=v&&v.rank===1;if(best){d.setFillColor(...HOP);d.roundedRect(x-9.5,y+1.7,11,6.2,1.5,1.5,'F')}say(v?num(v.v):'–',x,y+6,11,{a:'right',bold:best})});
+    y+=h;d.setDrawColor(215,224,212);d.setLineWidth(.2);d.line(L,y,R,y);
+  }
+  const notes=['Grün hinterlegt ist der beste Wert der Kategorie.',D.local.countFix?'Bei Korrekturen steht hier der korrigierte Wert.':'Bei Korrekturen steht hier die erste, blinde Bewertung.'];
+  if(!solo)notes.push('Alle Werte sind der Durchschnitt der Teilnehmer.');
+  const skipped=solo?allBeers(t).filter(o=>rating(o.b.id,ppl[0].id)?.status==='skip'):[];
+  if(skipped.length)notes.push('Nicht getrunken: '+skipped.map(shown).join(', '));
+  const nl=fit(notes.join(' '),R-L,9,false,9);if(y+8+nl.length*4>285)page();say(nl,L,y+7,9,{c:GREY});y+=12+nl.length*4;
+  if(!solo)for(let i=0;i<ppl.length;i+=5){
+    const g=ppl.slice(i,i+5),X=j=>R-(g.length-1-j)*22,hd=()=>{say('Bier',L,y,9,{c:GREY});g.forEach((p,j)=>say(fit(p.name,20,9,true,1),X(j),y,9,{a:'right',bold:true}));y+=2.5;d.setDrawColor(...G);d.setLineWidth(.4);d.line(L,y,R,y)};
+    if(y+45>280)page();else y+=6;
+    say('Geschmack im Vergleich',L,y,16,{bold:true});y+=9;hd();
+    for(const o of list){if(y+9>280){page();hd()}
+      say(fit(shown(o),R-L-g.length*22,10,false,1),L,y+6,10);
+      g.forEach((p,j)=>{const q=rating(o.b.id,p.id),v=q&&(q.status==='done'||q.status==='locked')?valueOf(q,'taste',D.local.countFix):null;say(num(v),X(j),y+6,10,{a:'right'})});
+      y+=9;d.setDrawColor(215,224,212);d.setLineWidth(.2);d.line(L,y,R,y)}
+  }
+  for(let i=1,n=d.getNumberOfPages();i<=n;i++){d.setPage(i);say(`Seite ${i} von ${n}`,R,291,8,{c:GREY,a:'right'})}
+  return d;
+}
+const fileName=n=>(pdfText(n).replace(/[äöüÄÖÜß]/g,c=>({ä:'ae',ö:'oe',ü:'ue',Ä:'Ae',Ö:'Oe',Ü:'Ue',ß:'ss'})[c]).replace(/\W+/g,'-').replace(/^-+|-+$/g,'')||'Biertasting')+'.pdf';
+async function savePdf(doc,file,msg){
+  if(!window.claude?.use){doc.save(file);return msg('PDF gespeichert.')}
+  const dl=await Promise.race([dlReady,new Promise(r=>setTimeout(r,8000,null))]);
+  if(!dl)return msg('Speichern geht in dieser Ansicht nicht. Öffne die App im Browser und versuch es dort noch einmal.');
+  await dl.save({filename:file,data:doc.output('blob')});msg('PDF gespeichert.');
+}
+const pdfError=e=>{console.error(e);return e.message==='lib'?'Der PDF-Baustein konnte nicht geladen werden. Prüf die Verbindung und versuch es noch einmal.':'Das PDF wurde nicht gespeichert. Du kannst es noch einmal versuchen.'};
+async function makePdf(){
+  const b=$('pdfBtn'),msg=x=>{const m=$('pdfMsg');if(m)m.textContent=x};
+  const t=tasting(F.t),ppl=F.who==='me'?[meIn(t)]:peopleOf(t).filter(p=>allBeers(t).some(o=>rating(o.b.id,p.id)));
+  b.disabled=true;msg('PDF wird erstellt …');
+  try{
+    const doc=buildPdf(await loadPdf(),t,ppl);
+    await savePdf(doc,fileName(t.name),msg);
+  }catch(e){msg(pdfError(e))}
+  b.disabled=false;
+}
+const dlReady=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
+
+/* ---------- Urkunde ---------- */
+// Wird als Bild in Druckqualität gezeichnet (A4, 300 dpi). Dasselbe Bild ist Vorschau und PDF.
+V.urkunde=id=>{
+  const t=tasting(id);if(!t||!finished(t))return t?V.tasting(id):V.teilnehmen();
+  return `${back('tasting-'+id,t.name)}<h1>Deine Urkunde</h1><div class="stackv" style="margin-top:18px"><canvas class="cert" id="cert" width="2480" height="3508" role="img" aria-label="Urkunde für ${esc(me().name)}"></canvas>
+  <button class="btn main" data-a="cert" id="certBtn">Urkunde herunterladen</button><p class="small mute" id="certMsg" role="status" style="text-align:center">Als PDF in A4. Datum und Unterschrift kommen nach dem Drucken per Kugelschreiber dazu.</p>
+  <button class="btn" data-go="profil">Name ändern</button></div>`;
+};
+function certArt(){
+  const G='#14352a',GO='#a8843f',N=(d,c=GO,w=1.5)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Guillochen wie auf Wertpapieren: versetzte Wellen als Rahmen, Rosette als Siegel
+  const wave=(len,n,ph,amp)=>{let d='';for(let i=0;i<=len;i+=4)d+=(i?'L':'M')+i+' '+(amp*Math.sin(i/len*n*2*Math.PI+ph)).toFixed(2);return d};
+  const band=(x,y,len,n,rot)=>`<g transform="translate(${x} ${y}) rotate(${rot})">${[0,1.05,2.09,3.14,4.19,5.24].map(p=>N(wave(len,n,p,11),GO,.9)).join('')}</g>`;
+  const rose=(R,a,k,ph)=>{let d='';for(let i=0;i<=720;i++){const t=i/360*Math.PI,r=R+a*Math.sin(k*t+ph);d+=(i?'L':'M')+(r*Math.cos(t)).toFixed(1)+' '+(r*Math.sin(t)).toFixed(1)}return d+'z'};
+  const corner=[[84,84],[1156,84],[84,1670],[1156,1670]].map(([x,y])=>`<g transform="translate(${x} ${y})"><path d="M-19-19h38v38h-38z" fill="#fdfcf7" stroke="${GO}" stroke-width="1.5"/><path d="M0-12L12 0 0 12-12 0z" fill="none" stroke="${G}" stroke-width="1.5"/><path d="M0-5L5 0 0 5-5 0z" fill="${G}"/></g>`).join('');
+  // Wappen: Hopfendolde zwischen zwei Gerstenähren, nur Linien
+  const cone=[0,1,2,3].map(r=>{const y=-30+r*17,w=[15,20,18,11][r];return N(`M0 ${y-10}Q${w+3} ${y-6} ${w} ${y+10}Q${w*.55} ${y+17} 0 ${y+22}Q${-w*.55} ${y+17} ${-w} ${y+10}Q${-w-3} ${y-6} 0 ${y-10}M0 ${y-10}V${y+22}`,G,1.8)}).join('')+N('M0-40V-54q0-6 7-8M0-46q-12-10-25-4 8 13 25 4M0-46q12-10 25-4-8 13-25 4',G,1.8);
+  const ear=N('M14 66Q52 44 58-34',G,1.6)+[0,1,2,3,4,5].map(i=>{const t=i/5,x=48+10*t-3*t*t,y=24-58*t;return `<g transform="translate(${x} ${y}) rotate(${10-12*t})">`+[-1,1].map(k=>`<ellipse cx="${k*6}" cy="-7" rx="3.400" ry="9" transform="rotate(${k*26} ${k*6} -7)" fill="#fdfcf7" stroke="${G}" stroke-width="1.500"/>`).join('')+'</g>'}).join('')+N('M55-42l1-22M52-40l-6-19M58-40l8-18',G,1.2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3508" viewBox="0 0 1240 1754"><path d="M0 0h1240v1754H0z" fill="#fdfcf7"/>
+  <path d="M65 65h1110v1624H65z" fill="none" stroke="${G}" stroke-width="3"/><path d="M103 103h1034v1548H103z" fill="none" stroke="${GO}" stroke-width="1.5"/>
+  ${band(103,84,1034,34,0)}${band(103,1670,1034,34,0)}${band(84,103,1548,51,90)}${band(1156,103,1548,51,90)}${corner}
+  <g transform="translate(620 300)">${[0,1,2,3,4,5].map(i=>N(rose(121,9,24,i*1.047),GO,.8)).join('')}<circle r="106" fill="#fdfcf7" stroke="${GO}" stroke-width="1.5"/><circle r="100" fill="none" stroke="${G}" stroke-width="1"/><g transform="translate(0 4) scale(1.05)">${cone}${ear}<g transform="scale(-1 1)">${ear}</g></g></g>
+  <path d="M190 1520h340M710 1520h340" stroke="${G}" stroke-width="1.5"/></svg>`;
+}
+async function drawCert(){
+  const c=$('cert'),t=tasting(parse(route)[1]),name=me().name;if(!c)return;
+  const G='#14352a',x=c.getContext('2d'),im=new Image();
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(certArt());
+  const at=allBeers(t).map(o=>rating(o.b.id)?.at).filter(Boolean);
+  const day=new Date(at.length?Math.max(...at):Date.now()).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+  const fonts=Promise.all(['600 99px Cinzel','500 40px "Cormorant Garamond"','italic 500 40px "Cormorant Garamond"'].map(f=>document.fonts.load(f,name+t.name+'URKUNDE'))).catch(()=>{});
+  await Promise.all([im.decode(),Promise.race([fonts,new Promise(r=>setTimeout(r,4000))])]);
+  x.setTransform(1,0,0,1,0,0);x.drawImage(im,0,0,2480,3508);x.setTransform(2,0,0,2,0,0);x.textAlign='center';x.fillStyle=G;
+  const line=(s,y,size,font,gap=0,max=900)=>{const f=n=>{x.font=font.replace('#',n);x.letterSpacing=gap*n/size+'px'};f(size);const w=x.measureText(s).width;if(w>max)f(size*max/w);x.fillText(s,620+gap/2,y);x.letterSpacing='0px'};
+  const T='600 #px Cinzel,Georgia,serif',B='500 #px "Cormorant Garamond",Georgia,serif',I='italic 500 #px "Cormorant Garamond",Georgia,serif';
+  const all=allBeers(t),drunk=all.filter(o=>rating(o.b.id).status==='done').length,n=t.rounds.filter(r=>r.beers.length).length,GO='#8a6a2c';
+  line('URKUNDE',610,112,T,20);
+  x.fillStyle=GO;line('über die Teilnahme an einer Bierverkostung',672,38,I);x.fillStyle=G;
+  line('Hiermit wird bescheinigt, dass',800,40,B);
+  line(name,925,96,I);x.fillStyle='#a8843f';x.fillRect(320,962,600,1.5);x.fillStyle=G;
+  line(`am ${day}`,1044,40,B);line('am Biertasting',1100,40,B);line(t.name||'Biertasting',1182,54,T,2);line('teilgenommen hat.',1256,40,B);
+  x.fillStyle=GO;line(`Verkostet und bewertet: ${drunk} ${drunk===1?'Bier':'Biere'} in ${n} ${n===1?'Runde':'Runden'}`,1336,34,I);x.fillStyle=G;
+  x.font='500 30px "Cormorant Garamond",Georgia,serif';x.fillText('Datum',360,1558);x.fillText('Unterschrift',880,1558);
+}
+let certJob=null;
+async function saveCert(){
+  const b=$('certBtn'),msg=x=>{const m=$('certMsg');if(m)m.textContent=x},c=$('cert'),n=me().name;
+  b.disabled=true;msg('Urkunde wird erstellt …');
+  try{
+    await certJob;const PDF=await loadPdf(),d=new PDF({unit:'mm',format:'a4'});
+    d.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);await savePdf(d,fileName('Urkunde '+n),msg);
+  }catch(e){msg(pdfError(e))}
+  b.disabled=false;
+}
+
+/* ---------- Design ---------- */
+const DESIGNS=[['classic','Classic'],['modern','Modern'],['fun','Spaß']];
+function dress(){const h=document.documentElement;h.dataset.design=D.local.design||'classic';h.dataset.mode=D.local.mode||'dark'}
+dress();
+
+V.profil=()=>{
+  const p=me();if(!p)return V.einstellungen();const l=lookOf(p);
+  return `${back('einstellungen','Settings')}<h1>Dein Profil</h1><div class="stackv" style="margin-top:12px;gap:9px">
+  <label class="f">Dein Name<input id="pname" value="${esc(p.name)}" maxlength="40" autocomplete="off"></label>
+  ${avatar(p,'big')}
+  ${TIER_TEILE.map(([k,t])=>`<div class="pick" data-pick="${k}" role="group" aria-label="${t}"><button data-turn="-1" aria-label="${t}: vorherige Auswahl">${ic('back')}</button><div aria-live="polite">${pickText(k,l[k])}</div><button data-turn="1" aria-label="${t}: nächste Auswahl">${ic('next')}</button></div>`).join('')}
+  <p class="small mute" style="text-align:center">Alles wird sofort gespeichert.</p></div>`;
+};
+V.einstellungen=()=>`<h1>Settings</h1><div class="sec" style="margin-top:20px"><h2>Dein Profil</h2>${me()?`<button class="row" data-go="profil">${avatar(me()).replace('avatar ','avatar" style="width:64px;height:64px;border-radius:20px')}<span class="g"><b>${esc(me().name)}</b><span class="mute small">Name und Tier ändern</span></span>${ic('next')}</button>`:`<button class="btn main" data-a="newProfile">Profil anlegen</button>`}</div>
+  <div class="sec" style="--sel:var(--ink)"><h2>Design</h2><div class="designs">${DESIGNS.map(([k,l])=>`<button data-a="design" data-id="${k}" data-design="${k}" data-mode="${D.local.mode||'dark'}" aria-pressed="${(D.local.design||'classic')===k}">${mug(.8)}<i></i>${l}</button>`).join('')}</div>
+  <button class="sw" role="switch" aria-checked="${D.local.mode==='light'}" data-a="mode"><span class="g"><span class="name" style="font-size:16px">Helles Design</span><span class="small mute">Gilt nur auf diesem Gerät.</span></span><u></u></button></div>
+  ${Online.live?'':`<div class="sec"><h2>Wer bewertet gerade?</h2><p class="mute small">Gilt für Tastings auf diesem Gerät. Online bewertet jeder am eigenen Handy.</p>
+  ${D.people.map(p=>{const on=p.id===D.local.me;return `<div class="row ${on?'done':''}" style="padding:12px 14px"><button class="g" data-a="who" data-id="${p.id}" style="min-height:44px" aria-pressed="${on}"><span style="display:flex;align-items:center;gap:12px">${avatar(p)}<b>${esc(p.name)}</b></span></button>${on?ic('ok'):''}<button class="btn sm" data-a="editPerson" data-id="${p.id}">Bearbeiten</button></div>`}).join('')}
+  <button class="btn" data-a="addPerson">${ic('plus')}Teilnehmer hinzufügen</button></div>`}
+  <div class="sec"><h2>Daten</h2><p class="mute small">Online-Tastings liegen auch in der Datenbank, alles andere nur auf diesem Gerät.</p><button class="btn danger" data-a="reset">Alles auf Anfang zurücksetzen</button></div>`;
+
+let hostNew=null;
+V.entwickler=()=>{
+  if(!unlocked&&Online.live){
+    if(hostNew===null)Online.call('bt_host_status',{}).then(r=>{hostNew=r.setup;if(parse(route)[0]==='entwickler')render()}).catch(oops);
+    return `<h1>Entwicklertools</h1><form class="box" id="hostform" style="margin-top:20px">${hostNew===null?'<p>Verbindung wird aufgebaut …</p>':`<p>${hostNew?'Leg dein Host-Passwort fest, mit mindestens 8 Zeichen. Nur damit kann man Tastings erstellen und starten.':'Nur für den Host. Melde dich an, um Tastings zu erstellen.'}</p>
+    <input type="text" name="username" autocomplete="username" value="Host" hidden><label class="f">Host-Passwort<input id="hpass" type="password" autocomplete="${hostNew?'new-password':'current-password'}" maxlength="72"></label><p id="pinerr" role="alert" style="color:var(--fix)" hidden></p><button class="btn main">${hostNew?'Passwort festlegen':'Anmelden'}</button>`}</form>`;
+  }
+  if(!unlocked)return `<h1>Entwicklertools</h1><form class="box" id="pinform" style="margin-top:20px"><p>${D.local.pin?'Gib deine PIN ein, um Tastings zu bearbeiten.':'Hier richtest du Tastings, Runden und Biere ein. Leg zuerst eine PIN mit mindestens 4 Ziffern fest.'}</p>
+    <label class="f">PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label><p id="pinerr" role="alert" style="color:var(--fix)" hidden></p><button class="btn main">${D.local.pin?'Öffnen':'PIN festlegen'}</button>
+    ${D.local.pin?'':'<p class="mute small">Nimm keine PIN, die du woanders nutzt. Sie hält Gäste vom versehentlichen Öffnen ab, ist aber noch kein echter Schutz.</p>'}</form>`;
+  return `<h1>Entwicklertools</h1><p class="mute" style="margin-top:6px">Achtung, hier siehst du, welche Biere es sind.</p><div class="sec" style="margin-top:20px">${D.tastings.map(t=>`<button class="row" data-go="plan-${t.id}"><span class="g"><b>${esc(t.name||'Ohne Namen')}</b><span class="mute small">${t.rounds.length} ${t.rounds.length===1?'Runde':'Runden'}, ${t.rounds.reduce((s,r)=>s+r.beers.length,0)} Biere${t.online?' · Online, Code '+esc(t.online.code):''}</span></span>${ic('next')}</button>`).join('')}
+  <button class="btn main" data-a="addT">${ic('plus')}Neues Tasting</button><button class="btn" data-a="lockDev">Abmelden</button></div>`;
+};
+const inp=(id,path,v,l,ph='')=>`<label class="f">${l}<input id="${id}" data-e="${path}" value="${esc(v)}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+const sw=(a,id,on,l,s)=>`<button class="sw" style="background:var(--card2)" role="switch" aria-checked="${on}" data-a="${a}" data-id="${id}"><span class="g"><span class="name" style="font-size:16px">${l}</span><span class="small mute">${s}</span></span><u></u></button>`;
+const move=(kind,id,i,len)=>`<button class="ic" data-a="mv" data-k="${kind}" data-d="-1" data-id="${id}" aria-label="Nach oben" ${i?'':'disabled'}>${ic('up')}</button><button class="ic" data-a="mv" data-k="${kind}" data-d="1" data-id="${id}" aria-label="Nach unten" ${i<len-1?'':'disabled'}>${ic('down')}</button>`;
+V.plan=id=>{
+  const t=tasting(id);if(!unlocked||!t)return V.entwickler();
+  return `${back('entwickler','Alle Tastings')}<h1>Tasting einrichten</h1><div class="box" style="margin-top:18px">${inp('tn','t.'+id+'.name',t.name,'Name','z. B. Sommerfest')}${inp('ti','t.'+id+'.info',t.info,'Zusatz','z. B. 12. Juni bei Tim')}
+  ${sw('labelLate',id,t.labelLate,'Etikett erst nach dem Aufdecken',t.labelLate?'Das Bier bleibt beim Bewerten blind.':'Alle vier Kategorien vor dem Aufdecken.')}</div>
+  <div class="box" style="margin-top:12px"><h2>Gemeinsam online spielen</h2>${t.online?`<div><p class="mute small">Code zum Beitreten</p><p class="code" style="font-size:32px">${esc(t.online.code)}</p></div><p class="mute small">Änderungen hier landen automatisch bei allen. Freigeschaltete Runden erscheinen sofort.</p><button class="btn main" data-a="toLobby" data-id="${id}">Zur Lobby</button>${showBtn(id,'','Große Gesamtauswertung')}<button class="btn danger" data-a="offGame" data-id="${id}">Online-Tasting beenden</button>`
+  :`<p class="mute small">Denk dir einen Code aus, 4 bis 12 Buchstaben oder Zahlen. Damit finden deine Freunde das Tasting.</p><label class="f">Code<input id="gcode" class="codein" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. HOPFEN"></label><button class="btn main" data-a="goOnline" data-id="${id}">Lobby erstellen</button>`}</div>
+  <div class="sec">${t.rounds.map((r,i)=>`<section class="box"><h2>Runde ${i+1}</h2>${inp('rn'+r.id,'r.'+r.id+'.name',r.name,'Name der Runde','z. B. Weizenbiere')}
+    ${sw('open',r.id,r.open,'Freigeschaltet',r.open?'Die Runde kann bewertet werden.':'Die Runde ist noch gesperrt.')}
+    ${r.beers.map((b,j)=>`<div class="li"><b>${j+1}</b><button class="g" data-go="planbier-${b.id}" style="min-height:44px;font-weight:600">${esc(beerName(b))}<span class="small mute" style="display:block;font-weight:400">${b.img?'Mit Bild':'Ohne Bild'} · Bearbeiten</span></button>${move('b',b.id,j,r.beers.length)}</div>`).join('')}
+    ${t.online&&r.beers.length?showBtn(id,r.id,'Große Auswertung zeigen'):''}<div class="act"><button class="btn sm" data-a="addB" data-id="${r.id}">${ic('plus')}Bier</button>${move('r',r.id,i,t.rounds.length)}<button class="btn sm danger" data-a="delR" data-id="${r.id}">Runde löschen</button></div></section>`).join('')}
+  <button class="btn main" data-a="addR" data-id="${id}">${ic('plus')}Neue Runde</button><button class="btn danger" data-a="delT" data-id="${id}">Tasting löschen</button></div>`;
+};
+V.planbier=id=>{
+  const x=findBeer(id);if(!unlocked||!x)return V.entwickler();const {t,r,b,n}=x;
+  return `${back('plan-'+t.id,'Tasting einrichten')}<h1>Bier ${n}, ${esc(r.name)}</h1><div class="box" style="margin-top:18px">${inp('bn','b.'+id+'.name',b.name,'Name des Biers')}${inp('bb','b.'+id+'.brewery',b.brewery,'Brauerei')}
+  <label class="f">Beim Aufdecken zeigen<select id="bs" data-e="b.${id}.show">${[['both','Name und Bild'],['name','Nur Name'],['image','Nur Bild']].map(o=>`<option value="${o[0]}" ${b.show===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+  ${b.img?`<img class="thumb" src="${esc(b.img)}" alt="Bild des Biers">`:''}<label class="f">${b.img?'Bild austauschen':'Bild hinzufügen'}<input id="bi" type="file" accept="image/*" data-img="${id}"></label>
+  ${b.img?`<button class="btn danger" data-a="delImg" data-id="${id}">Bild entfernen</button>`:''}</div>
+  <div class="sec"><button class="btn main" data-go="plan-${t.id}">Fertig</button><button class="btn danger" data-a="delB" data-id="${id}">Bier löschen</button></div>`;
+};
+
+/* ---------- Navigation ---------- */
+const TABS=[['start','Bier-Tastings','beer'],['auswertung','Auswertung','rank'],['einstellungen','Settings','set'],['entwickler','Entwickler','dev']];
+const TABOF={profil:'einstellungen',teilnehmen:'start',beitreten:'start',lobby:'start',urkunde:'start',tasting:'start',runde:'start',bier:'start',plan:'entwickler',planbier:'entwickler'};
+const $=i=>document.getElementById(i);
+let route='start';
+const parse=h=>{const [,v,id]=/^#?([a-z]+)(?:-(.+))?$/.exec(h)||[];return V[v]?[v,id||'']:['start','']};
+function render(top){
+  let [v,id]=parse(route);
+  if(!me()&&!gameOf(id)&&['tasting','runde','bier','urkunde'].includes(v)){v='teilnehmen';id=''}
+  $('main').innerHTML=V[v](id);
+  const tab=TABOF[v]||v;
+  $('tabs').innerHTML=TABS.map(t=>`<button data-go="${t[0]}" ${t[0]===tab?'aria-current="page"':''}>${ic(t[2])}${t[1]}</button>`).join('');
+  hint();
+  if($('cert'))certJob=drawCert();
+  if(top){scrollTo(0,0);$('main').focus({preventScroll:true})}
+}
+function go(h){fixing=null;if(!h.startsWith('beitreten')){found=null;joinErr=''}route=h;if(location.hash.slice(1)!==h)location.hash=h;render(true)}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'start';if(h!==route){fixing=null;route=h;render(true)}});
+
+/* ---------- Dialog ---------- */
+let onOk=null;
+function ask({title,text='',ok,cancel='Abbrechen',input,value='',danger},cb){
+  onOk=cb;
+  $('dform').innerHTML=`<h2>${esc(title)}</h2>${text?`<p class="mute">${esc(text)}</p>`:''}${input?`<label class="f">${esc(input)}<input id="dinput" maxlength="40" autocomplete="off" value="${esc(value)}" style="background:var(--bg)"></label>`:''}<button class="btn main" value="ok" ${danger?'style="background:var(--fix);color:var(--on-fix)"':''}>${esc(ok)}</button><button class="btn" type="button" data-a="close">${esc(cancel)}</button>`;
+  $('dlg').showModal();
+}
+$('dform').addEventListener('submit',e=>{
+  e.preventDefault();const i=$('dinput'),v=i?i.value.trim():true;
+  if(!v){i.focus();return}
+  const f=onOk;$('dlg').close();f(v);
+});
+
+/* ---------- Schieberegler ---------- */
+const beerId=()=>parse(route)[1];
+function hint(){
+  const x=findBeer(beerId());if(!x)return;
+  const q=rating(x.b.id),b=$('revealBtn');
+  if(b){const m=need(x.t).filter(k=>q?.scores[k]==null).length;b.disabled=m>0&&q?.status!=='skip';b.textContent=m?`Noch ${m} ${m===1?'Kategorie':'Kategorien'} bewerten`:'Bier aufdecken'}
+  const l=$('labelBtn');if(l){l.disabled=q?.scores.label==null;l.textContent=l.disabled?'Etikett bewerten':'Fertig'}
+}
+function setVal(sec,v){
+  v=Math.min(5,Math.max(0,Math.round(v*10)/10));const k=sec.dataset.cat;
+  sec.classList.remove('new');sec.querySelector('output').textContent=num(v);sec.querySelector('.word').textContent=word(v);
+  const inp=sec.querySelector('input');inp.value=v;inp.setAttribute('aria-valuetext',num(v));sec.querySelector('.sl').style.setProperty('--v',v);
+  if(fixing)fixing.scores[k]=v;
+  else{const id=beerId(),k2=rkey(id),l=ratingsOf(id);(l[k2]||(l[k2]=blank())).scores[k]=v;const g=gameOf(id);if(g)g.dirty[id]=(g.dirty[id]||0)+1}
+  hint();
+}
+let drag=null;
+const fromX=(sl,x)=>{const r=sl.getBoundingClientRect();return (x-r.left-14)/(r.width-28)*5};
+addEventListener('pointerdown',e=>{const sl=e.target.closest?.('.sl');if(!sl||e.button)return;drag={sl,x:e.clientX,y:e.clientY,on:e.pointerType==='mouse'};if(drag.on)setVal(sl.closest('.rate'),fromX(sl,e.clientX))});
+addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on&&Math.abs(e.clientX-drag.x)>4)drag.on=true;if(drag.on)setVal(drag.sl.closest('.rate'),fromX(drag.sl,e.clientX))});
+addEventListener('pointerup',e=>{if(!drag)return;if(!drag.on)setVal(drag.sl.closest('.rate'),fromX(drag.sl,e.clientX));drag=null;if(!fixing)save()});
+addEventListener('pointercancel',()=>{if(drag){drag=null;if(!fixing)save()}});
+
+// Wischen im Profil: auf einer Zeile deren Auswahl, auf dem Bild das Tier
+let swipe=null;
+addEventListener('pointerdown',e=>{const el=e.target.closest?.('.pick,.avatar.big');swipe=el&&!e.target.closest('button')?{k:el.dataset.pick||'a',x:e.clientX}:null});
+addEventListener('pointerup',e=>{if(swipe&&Math.abs(e.clientX-swipe.x)>32)turn(swipe.k,e.clientX<swipe.x?1:-1);swipe=null});
+addEventListener('pointercancel',()=>{swipe=null});
+
+/* ---------- Aktionen ---------- */
+const drop=beers=>{for(const k of Object.keys(D.ratings))if(beers.some(b=>k.endsWith('|'+b.id)))delete D.ratings[k]};
+const A={
+  // Große Auswertung für Laptop oder TV. Der Host bekommt alles, alle anderen nur, was sie schon sehen dürfen.
+  async show(id,el){
+    Music.arm();
+    const t=tasting(id),g=gameOf(id),rid=el.dataset.r,host=t.online?t.online.game:g&&!g.gone&&amHost(g)?g.id:'';
+    let S={t,people:peopleOf(t),ratings:ratingsOf(id)},r=rid;
+    if(host){
+      const h={id:host,dirty:{}};
+      if(!await work(null,async()=>{take(h,await Online.call('bt_host_show',{p_host:hostTok(),p_game:host}));
+        for(const b of h.t.rounds.flatMap(x=>x.beers)){const o=findBeer(b.id)?.b;b.img=o?.imgv===b.imgv&&o.img||(b.imgv?okImg(await Online.call('bt_host_img',{p_host:hostTok(),p_game:host,p_beer:bare(h,b.id)})):'')}}))return;
+      S=h;if(t.online&&rid)r=host+'-'+rid;
+    }
+    const list=allBeers(S.t,r),q=(p,b)=>S.ratings[p+'|'+b],wait=S.people.filter(p=>list.some(o=>!isDone(q(p.id,o.b.id)))&&S.people.length>1);
+    const people=S.people.filter(p=>list.some(o=>q(p.id,o.b.id)?.status==='done'));
+    if(!people.length)return toast('Hier hat noch niemand ein Bier fertig bewertet.');
+    const run=()=>Show.open({title:S.t.name||'Biertasting',round:r?S.t.rounds.findIndex(x=>x.id===r)+1:0,
+      rounds:S.t.rounds.filter(x=>x.beers.length&&(!r||x.id===r)).map(x=>({name:x.name,beers:x.beers.map(b=>({id:b.id,name:host||known(b)?beerName(b):shown(list.find(o=>o.b===b)),brewery:host||known(b)?b.brewery:'',img:(host||known(b))&&b.show!=='name'?b.img:''}))})),
+      people:people.map(p=>({id:p.id,name:p.name,pic:tierBild(lookOf(p))})),
+      get:(p,b)=>{const x=q(p,b);return x?.status==='done'?(D.local.countFix&&lastFix(x)||x.scores):null},
+      note:D.local.countFix?'Es zählen die korrigierten Werte.':'Es zählt die erste, blinde Bewertung.'});
+    if(wait.length)ask({title:'Noch nicht alle fertig',text:`Es fehlen noch: ${wait.map(p=>p.name).join(', ')}. Die Auswertung verrät, welche Biere es waren.`,ok:'Trotzdem zeigen',cancel:'Noch warten'},run);else run();
+  },
+  otherCode(){found=null;joinErr='';render(true)},
+  async share(id){
+    const g=D.games.find(x=>x.id===id),url=location.href.split('#')[0]+'#beitreten-'+g.code,text=`Komm in mein Biertasting „${g.t.name}“. Code: ${g.code}`;
+    try{if(Online.live&&navigator.share)await navigator.share({text,url});else{await navigator.clipboard.writeText(Online.live?text+'\n'+url:g.code);toast(Online.live?'Einladung kopiert.':'Code kopiert.')}}
+    catch(e){if(e.name!=='AbortError')toast('Kopieren geht hier nicht. Der Code ist '+g.code+'.')}
+  },
+  ready(id){const g=D.games.find(x=>x.id===id),p=g.people.find(x=>x.id===g.pid);work(g,async()=>{await Online.call('bt_profile',{p_token:g.token,p_name:p.name,p_look:lookOf(p),p_ready:!p.ready});await pull(g)}).then(()=>render())},
+  startGame(id){const g=D.games.find(x=>x.id===id);work(g,async()=>{await Online.call('bt_host_act',{p_host:hostTok(),p_game:id,p_act:'start'});await pull(g)}).then(ok=>ok&&go('tasting-'+g.t.id))},
+  leave(id){const g=D.games.find(x=>x.id===id);ask({title:'Lobby verlassen?',text:'Mit dem Code kannst du wieder beitreten.',ok:'Verlassen'},async()=>{if(await work(g,()=>Online.call('bt_leave',{p_token:g.token}))||g.gone)A.forget(id)})},
+  forget(id){D.games=D.games.filter(x=>x.id!==id);save();go('teilnehmen')},
+  guest(id,el){
+    const g=D.games.find(x=>x.id===id),p=g.people.find(x=>x.id===el.dataset.p),send=a=>work(g,async()=>{await Online.call('bt_host_act',{p_host:hostTok(),p_game:id,p_act:a,p_player:p.id});await pull(g)});
+    ask({title:p.name,text:'Neues Handy oder Daten weg? Lass die Person wieder rein: Sie tritt mit dem Code und genau diesem Namen bei und hat alle Bewertungen zurück.',ok:'Wieder reinlassen'},async()=>{if(await send('release'))toast(`${p.name} kann jetzt 15 Minuten lang wieder beitreten.`)});
+    $('dform').insertAdjacentHTML('beforeend','<button class="btn danger" type="button" id="kick">Aus dem Tasting entfernen</button>');
+    $('kick').onclick=()=>{$('dlg').close();ask({title:`${p.name} entfernen?`,text:'Alle Bewertungen dieser Person gehen verloren.',ok:'Entfernen',danger:true},async()=>{if(await send('kick'))render()})};
+  },
+  goOnline(id){
+    const t=tasting(id),code=$('gcode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(code.length<4||code.length>12)return toast(ERR.code_bad);
+    const start=async()=>{
+      t.online={game:uid()+uid(),code,sig:'',imgs:{}};
+      const ok=await work(null,async()=>{await push(t);await enter(t.online.code,me().name)});
+      if(ok)go('lobby-'+t.online.game);else{if(!t.online.sig)delete t.online;save();render()}
+    };
+    if(me())start();else ask({title:'Wie heißt du?',text:'Unter diesem Namen bist du als Host in der Lobby.',input:'Dein Name',ok:'Weiter'},n=>{addPerson(n);start()});
+  },
+  async toLobby(id){
+    const o=tasting(id).online,g=D.games.find(x=>x.id===o.game&&!x.gone);
+    if(g)return go('lobby-'+o.game);
+    const start=async()=>{if(await work(null,()=>enter(o.code,me().name)))go('lobby-'+o.game)};
+    if(me())start();else ask({title:'Wie heißt du?',input:'Dein Name',ok:'Weiter'},n=>{addPerson(n);start()});
+  },
+  offGame(id){const t=tasting(id);ask({title:'Online-Tasting beenden?',text:'Es wird aus der Datenbank gelöscht und niemand kann mehr bewerten. Was die anderen schon auf dem Handy haben, bleibt ihnen. Das lässt sich nicht rückgängig machen.',ok:'Beenden',danger:true},async()=>{if(await endGame(t))render()})},
+  close(){$('dlg').close()},
+  join(id){if(me()||gameOf(id))go('tasting-'+id);else ask({title:'Wie heißt du?',text:'Unter diesem Namen werden deine Bewertungen gespeichert.',input:'Dein Name',ok:'Los geht’s'},n=>{addPerson(n);go('tasting-'+id)})},
+  askReveal(id){const skip=rating(id)?.status==='skip';ask({title:'Bier aufdecken?',text:skip?'Danach kannst du dieses Bier nicht mehr bewerten.':'Deine Bewertung wird damit gesperrt. Danach geht nur noch eine sichtbare Korrektur.',ok:'Aufdecken',cancel:'Noch nicht'},async()=>{
+    if(gameOf(id)){if(await act(id,'reveal',rating(id)?.scores)){justRevealed=id;render(true)}return}
+    const t=findBeer(id).t;edit(id,r=>{r.revealed=true;r.at=Date.now();if(!skip)r.status=t.labelLate&&r.scores.label==null?'locked':'done'});justRevealed=id;render(true)})},
+  skip(id){if(gameOf(id))return ask({title:'Nicht getrunken?',text:'Danach siehst du, was die anderen gegeben haben, und kannst das Bier nicht mehr bewerten.',ok:'Nicht getrunken'},async()=>{if(await act(id,'skip'))render(true)});edit(id,r=>{r.status='skip'});render(true)},
+  unskip(id){edit(id,r=>{r.status='draft'});render(true)},
+  async lockLabel(id){if(gameOf(id)){if(await act(id,'label',rating(id).scores))render(true);return}edit(id,r=>{r.status='done'});render(true)},
+  fix(id){const r=rating(id);fixing={id,scores:{...(lastFix(r)||r.scores)}};render(true)},
+  cancelFix(){fixing=null;render(true)},
+  async saveFix(){const {id,scores}=fixing,r=rating(id),old=lastFix(r)||r.scores;if(gameOf(id)){if(await act(id,'fix',scores)){fixing=null;render(true)}return}fixing=null;if(ORDER.some(k=>old[k]!==scores[k]))edit(id,q=>{q.fixes.push({scores,at:Date.now()})});render(true)},
+  countFix(){D.local.countFix=!D.local.countFix;save();render()},
+  pdf(){makePdf()},
+  cert(){saveCert()},
+  newProfile(){ask({title:'Wie heißt du?',input:'Dein Name',ok:'Weiter'},n=>{addPerson(n);go('profil')})},
+  design(id){D.local.design=id;save();dress();render()},
+  mode(){D.local.mode=D.local.mode==='light'?'dark':'light';save();dress();render()},
+  who(id){D.local.me=id;save();render()},
+  addPerson(){ask({title:'Teilnehmer hinzufügen',input:'Name',ok:'Hinzufügen'},n=>{addPerson(n);render()})},
+  editPerson(id){const p=D.people.find(x=>x.id===id);ask({title:'Name ändern',input:'Name',value:p.name,ok:'Speichern'},n=>{p.name=n;save();render()});
+    $('dform').insertAdjacentHTML('beforeend',`<button class="btn danger" type="button" data-a="delPerson" data-id="${id}">Teilnehmer löschen</button>`)},
+  delPerson(id){$('dlg').close();const p=D.people.find(x=>x.id===id);ask({title:`${p.name} löschen?`,text:'Alle Bewertungen dieser Person gehen verloren.',ok:'Löschen',danger:true},()=>{
+    D.people=D.people.filter(x=>x.id!==id);for(const k of Object.keys(D.ratings))if(k.startsWith(id+'|'))delete D.ratings[k];if(D.local.me===id)D.local.me=D.people[0]?.id||'';save();render()})},
+  reset(){ask({title:'Alles zurücksetzen?',text:'Alles auf diesem Gerät wird gelöscht, auch dein Zugang zu Online-Tastings.',ok:'Zurücksetzen',danger:true},()=>{const {design,mode}=D.local;D=begin();D.games=[];Object.assign(D.local,{design,mode});unlocked=false;Online.resetDemo();save();go('start')})},
+  lockDev(){if(Online.live){Online.call('bt_host_logout',{p_host:D.local.host}).catch(()=>{});D.local.host='';hostNew=false}unlocked=false;save();render(true)},
+  addT(){const t={id:uid(),name:'Neues Tasting',info:'',labelLate:true,rounds:[]};D.tastings.push(t);save();go('plan-'+t.id)},
+  delT(id){const t=tasting(id);ask({title:`${t.name||'Tasting'} löschen?`,text:'Alle Runden, Biere und Bewertungen darin gehen verloren.',ok:'Löschen',danger:true},async()=>{if(t.online&&!await endGame(t))return;drop(t.rounds.flatMap(r=>r.beers));D.tastings=D.tastings.filter(x=>x!==t);save();go('entwickler')})},
+  labelLate(id){const t=tasting(id);t.labelLate=!t.labelLate;save();render()},
+  addR(id){tasting(id).rounds.push({id:uid(),name:'Neue Runde',open:false,beers:[]});save();render()},
+  delR(id){const {t,r}=findRound(id);ask({title:'Runde löschen?',text:'Alle Biere und Bewertungen darin gehen verloren.',ok:'Löschen',danger:true},()=>{drop(r.beers);t.rounds=t.rounds.filter(x=>x!==r);save();render()})},
+  open(id){const {r}=findRound(id);r.open=!r.open;save();render()},
+  addB(id){const b=beer(uid(),'','');findRound(id).r.beers.push(b);save();go('planbier-'+b.id)},
+  delB(id){const {t,r,b}=findBeer(id);ask({title:'Bier löschen?',text:'Bewertungen zu diesem Bier gehen verloren.',ok:'Löschen',danger:true},()=>{drop([b]);r.beers=r.beers.filter(x=>x!==b);save();go('plan-'+t.id)})},
+  delImg(id){findBeer(id).b.img='';save();render()},
+  mv(id,el){const d=+el.dataset.d,x=el.dataset.k==='r'?findRound(id):findBeer(id),l=el.dataset.k==='r'?x.t.rounds:x.r.beers,i=l.findIndex(o=>o.id===id);if(l[i+d]){[l[i],l[i+d]]=[l[i+d],l[i]];save();render()}}
+};
+function keepChips(fn){const q=()=>[...document.querySelectorAll('.chips,.cmp')],x=Object.fromEntries(q().map(c=>[c.ariaLabel,c.scrollLeft]));fn();q().forEach(c=>c.scrollLeft=x[c.ariaLabel]||0)}
+function addPerson(n){const p={id:uid(),name:n};D.people.push(p);D.local.me=p.id;save()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.go)go(d.go);
+  else if(d.row){const own=b.classList.contains('rk');openRow=own&&openRow===d.row?'':d.row;const y=scrollY;keepChips(render);scrollTo(0,y);const el=document.querySelector(`.rk[data-row="${d.row}"]`);el.focus({preventScroll:true});if(!own)el.scrollIntoView({block:'center',behavior:'smooth'})}
+  else if(d.f){F[d.f]=d.v;const y=scrollY;keepChips(render);scrollTo(0,y)}
+  else if(d.step){const s=b.closest('.rate'),isNew=s.classList.contains('new');setVal(s,isNew?2.5:+s.querySelector('input').value+d.step*.1);if(!fixing)save()}
+  else if(d.turn)turn(b.closest('.pick').dataset.pick,+d.turn);
+  else if(d.a)A[d.a](d.id,b);
+});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.type==='range'){setVal(el.closest('.rate'),+el.value);if(!fixing)save()}
+  else if(el.id==='pname'){if(el.value.trim()){me().name=el.value.trim();save();profileSoon()}}
+  else if(el.dataset.e){const [k,id,f]=el.dataset.e.split('.');(k==='t'?tasting(id):k==='r'?findRound(id).r:findBeer(id).b)[f]=el.value;save()}
+});
+document.addEventListener('change',async e=>{
+  const id=e.target.dataset.img,file=e.target.files?.[0];if(!id||!file)return;
+  // Bilder werden verkleinert, damit viele in den Speicher passen
+  const url=URL.createObjectURL(file),im=new Image();
+  try{
+    im.src=url;await im.decode();
+    const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    const b=findBeer(id).b,old=b.img;b.img=c.toDataURL('image/jpeg',.78);
+    if(!save()){b.img=old;store.save(D);warn('Das Bild passt nicht mehr in den Speicher dieses Geräts.')}
+    render();
+  }catch{warn('Dieses Bild lässt sich nicht öffnen. Nimm bitte ein JPG oder PNG.')}
+  URL.revokeObjectURL(url);
+});
+document.addEventListener('submit',e=>{
+  if(/^(code|join|host)form$/.test(e.target.id)){e.preventDefault();document.activeElement?.blur();return FORMS[e.target.id]()}
+  if(e.target.id!=='pinform')return;e.preventDefault();
+  const v=$('pin').value,err=t=>{$('pinerr').textContent=t;$('pinerr').hidden=false;$('pin').value='';$('pin').focus()};
+  if(!D.local.pin){if(!/^\d{4,}$/.test(v))return err('Bitte mindestens 4 Ziffern eingeben.');D.local.pin=v;save()}
+  else if(v!==D.local.pin)return err('Die PIN stimmt nicht.');
+  unlocked=true;render(true);
+});
+
+/* ---------- Online ----------
+   Jedes Spiel hat eine Warteschlange, damit sich Antworten nie überholen. Zwischenstände der
+   Schieberegler stehen in g.dirty, bis der Server sie hat; ohne Netz geht dadurch nichts verloren. */
+const hostTok=()=>Online.live?D.local.host:'probe';
+const ERR={offline:'Keine Verbindung. Versuch es gleich noch einmal.',server:'Der Server antwortet gerade nicht richtig. Versuch es gleich noch einmal.',gone:'Dieses Tasting gibt es nicht mehr, oder der Host hat dich entfernt.',
+  not_found:'Zu diesem Code gibt es kein Tasting. Schau noch einmal beim Host nach.',name_taken:'Diesen Namen gibt es hier schon. Nimm einen anderen. Warst du das selbst auf einem anderen Handy? Dann tippt der Host in der Lobby auf deinen Namen und lässt dich wieder rein.',
+  full:'Dieses Tasting ist voll.',code_taken:'Diesen Code gibt es schon. Nimm einen anderen.',code_bad:'Der Code braucht 4 bis 12 Buchstaben oder Zahlen.',host_only:'Bitte melde dich in den Entwicklertools neu an.',
+  round_closed:'Diese Runde ist gerade gesperrt.',not_started:'Das Tasting ist noch nicht gestartet.',incomplete:'Es fehlt noch eine Bewertung.',bad_input:'Das hat nicht geklappt. Prüf bitte die Eingabe.'};
+let toastT;
+function toast(t){const x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>x.hidden=true,Math.max(3500,t.length*70))}
+function oops(e,g){
+  console.error(e);
+  if(e.code==='gone'&&g)g.gone=true;
+  if(e.code==='host_only'&&Online.live){D.local.host='';unlocked=false}
+  $('net').hidden=e.code!=='offline';toast(ERR[e.code]||ERR.server);
+}
+const lines={};
+const queue=(g,fn)=>lines[g.id]=(lines[g.id]||Promise.resolve()).catch(()=>{}).then(fn);
+// Etwas, worauf der Nutzer wartet: sperrt kurz die Ansicht und meldet Fehler
+async function work(g,fn){
+  document.body.classList.add('busy');
+  try{await (g?queue(g,fn):fn());$('net').hidden=true;save();return true}
+  catch(e){oops(e,g);save();return false}
+  finally{document.body.classList.remove('busy')}
+}
+const okImg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s||'')?s:'';
+function take(g,s){
+  g.rev=s.rev;if(!s.rounds)return false;
+  const pre=g.id+'-',old={},prev=g.ratings||{};g.t?.rounds.forEach(r=>r.beers.forEach(b=>old[b.id]=b));
+  Object.assign(g,{state:s.state,code:s.code,pid:s.me,people:s.players,ratings:{}});
+  g.t={id:pre+'t',name:s.name,info:s.info,labelLate:s.labelLate,rounds:s.rounds.map(r=>({id:pre+r.id,name:r.name,open:r.open,beers:r.beers.map(x=>{
+    const k=s.beers[x],o=old[pre+x],v=k?.img||'';return{id:pre+x,name:k?.name||'',brewery:k?.brewery||'',show:k?.show||'both',imgv:v,img:v&&o?.imgv===v?o.img:''}})}))};
+  for(const {p,b,status,revealed,scores,fixes,at} of s.ratings)g.ratings[p+'|'+pre+b]={status,revealed,scores,fixes,at};
+  for(const b in g.dirty){const k=rkey(b,g.pid),n=g.ratings[k],o=prev[k];if(!o)continue;if(!n||n.status==='draft')g.ratings[k]=o;else if(n.status==='locked'&&o.scores.label!=null)n.scores.label=o.scores.label}
+  return true;
+}
+const bare=(g,b)=>b.slice(g.id.length+1);
+async function pictures(g){for(const r of g.t?.rounds||[])for(const b of r.beers)if(b.imgv&&!b.img)try{b.img=okImg(await Online.call('bt_img',{p_token:g.token,p_beer:bare(g,b.id)}))}catch{return}}
+async function flush(g){
+  for(const b of Object.keys(g.dirty)){const n=g.dirty[b],q=g.ratings[rkey(b,g.pid)];
+    try{if(q&&!isDone(q))await Online.call('bt_rate',{p_token:g.token,p_beer:bare(g,b),p_act:'draft',p_scores:q.scores});if(g.dirty[b]===n)delete g.dirty[b]}
+    catch(e){if(/offline|gone/.test(e.code))throw e}}
+}
+async function pull(g){await flush(g);const ch=take(g,await Online.call('bt_state',{p_token:g.token,p_rev:g.rev||null}));await pictures(g);return ch}
+const act=(id,what,scores={})=>{const g=gameOf(id);return work(g,async()=>{const s=await Online.call('bt_rate',{p_token:g.token,p_beer:bare(g,id),p_act:what,p_scores:scores});delete g.dirty[id];take(g,s);await pictures(g)}).then(ok=>{if(!ok&&g.gone)render(true);return ok})};
+async function enter(code,name){
+  const p=me(),r=await Online.call('bt_join',{p_code:code,p_name:name,p_look:lookOf(p),p_host:unlocked||Online.live?hostTok()||null:null});
+  const g={id:r.game,token:r.token,pid:r.player,rev:0,state:'lobby',people:[],ratings:{},dirty:{}};
+  D.games=[g,...D.games.filter(x=>x.id!==g.id)];await pull(g);save();return g;
+}
+let syncing=false;
+async function sync(list){
+  if(syncing||document.hidden)return;syncing=true;
+  for(const g of list){
+    if(g.gone||!D.games.includes(g))continue;
+    const was=g.state;
+    try{
+      const ch=await queue(g,()=>pull(g));$('net').hidden=true;
+      if(ch){save();const [v,id]=parse(route);if(was==='lobby'&&g.state==='running'&&v==='lobby'&&id===g.id){toast('Es geht los. Prost!');go('tasting-'+g.t.id)}else refresh()}
+    }catch(e){
+      if(e.code==='gone'){g.gone=true;save();if(g.state==='lobby'){D.games=D.games.filter(x=>x!==g);save();toast(ERR.gone);if(parse(route)[1]===g.id)go('teilnehmen')}refresh()}
+      else $('net').hidden=e.code!=='offline';
+    }
+  }
+  syncing=false;
+}
+// Neu zeichnen, ohne jemanden beim Bewerten, Tippen oder Lesen zu stören
+function refresh(){
+  const [v]=parse(route),a=document.activeElement;
+  if(Show.on||['entwickler','plan','planbier','profil','einstellungen','beitreten','urkunde'].includes(v)||document.querySelector('#main .sl')||a?.matches?.('#main input'))return;
+  const x=v==='bier'&&findBeer(parse(route)[1]);if(x&&patchOthers(gameOf(x.b.id),x.b))return;
+  const y=scrollY,f=a?.closest?.('#main button')?.dataset;keepChips(render);scrollTo(0,y);
+  if(f)[...document.querySelectorAll('#main button')].find(b=>JSON.stringify(b.dataset)===JSON.stringify(f))?.focus({preventScroll:true});
+}
+let tick=0;
+setInterval(()=>{
+  const [v,id]=parse(route),g=v==='lobby'?D.games.find(x=>x.id===id):gameOf(v==='auswertung'?F.t:id);
+  sync(tick++%5?[g].filter(Boolean):[...D.games]);if(unlocked)pushSoon();
+},3000);
+const wake=()=>{if(!document.hidden)sync([...D.games])};
+addEventListener('online',wake);document.addEventListener('visibilitychange',wake);
+
+// Profil auch in laufenden Online-Tastings ändern
+let profT;
+function profileSoon(){clearTimeout(profT);profT=setTimeout(async()=>{
+  for(const g of D.games.filter(x=>!x.gone)){const p=g.people.find(x=>x.id===g.pid);if(!p)continue;
+    try{await queue(g,async()=>{await Online.call('bt_profile',{p_token:g.token,p_name:me().name,p_look:lookOf(me()),p_ready:!!p.ready});await pull(g)});save()}catch(e){oops(e,g)}}
+},900)}
+
+/* Host: Änderungen am Tasting hochladen. Bilder einzeln, damit es auch bei schlechtem Netz klappt */
+const imgSig=s=>s?s.length+s.slice(-20):'';
+const planSig=t=>JSON.stringify([t.name,t.info,t.labelLate,t.rounds.map(r=>[r.id,r.name,r.open,r.beers.map(b=>[b.id,b.name,b.brewery,b.show,imgSig(b.img)])])]);
+async function push(t){
+  const o=t.online,sig=planSig(t),beers=t.rounds.flatMap(r=>r.beers),todo=beers.filter(b=>(o.imgs[b.id]||'')!==imgSig(b.img));
+  for(const b of [null,...todo]){
+    const s=b&&imgSig(b.img);
+    await Online.call('bt_host_save',{p_host:hostTok(),p_game:o.game,p_code:o.code,p_tasting:{name:t.name,info:t.info,labelLate:t.labelLate,rounds:t.rounds.map(r=>({id:r.id,name:r.name,open:r.open,beers:r.beers.map(x=>({id:x.id,name:x.name,brewery:x.brewery,show:x.show,...(x===b?{img:x.img}:{})}))}))}});
+    if(b)o.imgs[b.id]=s;
+  }
+  o.sig=sig;store.save(D);
+}
+let pushT,pushing=false;
+function pushSoon(){
+  if(pushing||!D.tastings.some(t=>t.online?.sig&&t.online.sig!==planSig(t)))return;
+  clearTimeout(pushT);pushT=setTimeout(async()=>{
+    pushing=true;
+    try{for(const t of D.tastings)if(t.online?.sig&&t.online.sig!==planSig(t))await push(t);$('net').hidden=true}catch(e){oops(e)}
+    pushing=false;
+  },1200);
+}
+async function endGame(t){
+  const ok=await work(null,()=>Online.call('bt_host_act',{p_host:hostTok(),p_game:t.online.game,p_act:'delete'}));
+  if(ok){const g=D.games.find(x=>x.id===t.online.game);if(g){if(g.state==='lobby')D.games=D.games.filter(x=>x!==g);else g.gone=true}delete t.online;save()}
+  return ok;
+}
+// Nach dem Anmelden auf einem neuen Gerät die eigenen Online-Tastings zurückholen
+async function fetchPlans(){
+  for(const g of await Online.call('bt_host_games',{p_host:hostTok()})){
+    if(D.tastings.some(t=>t.online?.game===g.id))continue;
+    const t={id:uid(),name:g.name,info:g.info,labelLate:g.labelLate,rounds:[],online:{game:g.id,code:g.code,sig:'',imgs:{}}};
+    for(const r of g.rounds){const beers=[];for(const x of r.beers){const b=g.beers[x],img=b.hasImg?okImg(await Online.call('bt_host_img',{p_host:hostTok(),p_game:g.id,p_beer:x})):'';beers.push({id:x,name:b.name,brewery:b.brewery,show:b.show,img});t.online.imgs[x]=imgSig(img)}t.rounds.push({id:r.id,name:r.name,open:r.open,beers})}
+    t.online.sig=planSig(t);D.tastings.push(t);
+  }
+}
+const FORMS={
+  async codeform(){
+    const c=$('jcode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');joinErr='';if(!c)return $('jcode').focus();
+    await work(null,async()=>{found=await Online.call('bt_find',{p_code:c});joinErr=found?'':ERR.not_found});
+    const g=found&&D.games.find(x=>x.id===found.id&&!x.gone);
+    if(g){found=null;return go(g.state==='lobby'?'lobby-'+g.id:'tasting-'+g.t.id)}
+    if(!found){route='beitreten-'+c}render(!!found);
+  },
+  async joinform(){
+    const n=$('jname').value.trim();if(!n)return $('jname').focus();
+    if(!me())addPerson(n);
+    let g;document.body.classList.add('busy');
+    try{g=await enter(found.code,n);me().name=n;save()}catch(e){joinErr=ERR[e.code]||ERR.server;render();$('jname').value=n}
+    document.body.classList.remove('busy');
+    if(g)go(g.state==='lobby'?'lobby-'+g.id:'tasting-'+g.t.id);
+  },
+  async hostform(){
+    if(hostNew===null)return;const v=$('hpass').value,say=t=>{$('pinerr').textContent=t;$('pinerr').hidden=false};
+    if(hostNew&&v.length<8)return say('Bitte mindestens 8 Zeichen.');
+    let r;if(!await work(null,async()=>{r=await Online.call('bt_host_login',{p_pass:v,p_new:hostNew})}))return;
+    if(r.error){if(r.error==='setup')hostNew=null;return say(r.error==='wait'?'Zu viele Versuche. Warte eine Minute.':'Das Passwort stimmt nicht.')}
+    D.local.host=r.token;unlocked=true;hostNew=false;await work(null,fetchPlans);render(true);
+  }
+};
+
+const h0=location.hash.slice(1);if(h0)route=h0;
+render();sync([...D.games]);
+if(route.startsWith('beitreten-'))FORMS.codeform();
+}
+</script>
+</body>
+</html>
